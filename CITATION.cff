@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "Bu yazılımı kullanırsanız lütfen aşağıdaki gibi atıf yapın."
+title: "AVAK: Aerial Vision Assurance Kit"
+abstract: >-
+  EASA W-shape uyumlu, açık kaynak bir havadan görü güvence referans uygulaması.
+  Bir ML nesne tespit sisteminin güvenlik argümanını çalışan test kanıtından
+  otomatik üretir ve doğruluğunu fault-injection ile gösterir.
+type: software
+authors:
+  - given-names: "Alperen Berke"
+    family-names: "Çetinkaya"
+repository-code: "https://github.com/AxelABC00/Avak"
+license: Apache-2.0
+keywords:
+  - assurance
+  - EASA W-shape
+  - operational design domain
+  - safety case
+  - object detection

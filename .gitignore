@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Test / coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+report.html
+
+# Veri ve model ağırlıkları (repoya konmaz — büyük)
+data/
+datasets/
+*.pt
+*.onnx
+*.engine
+
+# Çalışma çıktıları
+runs/
+*.jsonl
+!tests/**/*.jsonl          # test fixture'ları hariç tutma
+
+# Claude Code yerel ayarları (kişiye özel)
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

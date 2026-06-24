@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "avak"
+version = "0.0.1"
+description = "Aerial Vision Assurance Kit — EASA W-shape uyumlu açık kaynak güvence referans uygulaması"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Alperen Berke Çetinkaya" }]
+keywords = ["assurance", "EASA", "ODD", "object-detection", "safety-case", "drone"]
+
+dependencies = [
+    "ultralytics>=8.2,<9.0",
+    "pydantic>=2.0",
+    "opencv-python>=4.8",
+    "numpy>=1.24",
+    "graphviz>=0.20",
+    "deepdiff>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-html>=4.0",
+    "ruff>=0.5",
+    "mypy>=1.10",
+]
+
+[project.scripts]
+avak = "avak.cli:main"
+
+[project.urls]
+Repository = "https://github.com/AxelABC00/Avak"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.mypy]
+python_version = "3.10"
+warn_unused_ignores = true
+ignore_missing_imports = true
