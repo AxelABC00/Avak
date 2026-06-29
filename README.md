@@ -1,48 +1,215 @@
 # AVAK — Aerial Vision Assurance Kit
 
-> EASA W-shape uyumlu, açık kaynak bir **havadan görü güvence (assurance)** referans uygulaması.
-> Ultralytics YOLOv8 + AU-AIR üzerine kurulu; bir ML sisteminin güvenlik argümanını
-> çalışan test kanıtından **otomatik üretir** ve doğruluğunu **fault-injection** ile kanıtlar.
+> **EASA W-shape uyumlu, açık kaynak bir havadan görü güvence (assurance) referans uygulaması.**
+> Bir drone nesne-tespit yapay zekâsının güvenlik argümanını, çalışan test kanıtından
+> **otomatik üretir** ve doğruluğunu **fault-injection** ile kanıtlar.
 
-**Durum:** 🚧 Erken geliştirme (v5 spec). Bu bir öğrenme + portföy projesidir.
+![durum](https://img.shields.io/badge/durum-erken_geliştirme-orange)
+![lisans](https://img.shields.io/badge/lisans-Apache--2.0-blue)
+![python](https://img.shields.io/badge/python-3.11-blue)
+
+📖 **Hiç bilmiyorsan buradan başla:** [`docs/proje_nedir.md`](docs/proje_nedir.md) — jargonsuz, sade anlatım.
+📐 **Tam teknik tasarım:** [`AVAK_proje_spec_v5.md`](AVAK_proje_spec_v5.md)
+
+---
+
+## İçindekiler
+- [Tez](#tez)
+- [Neden önemli? (problem ve boşluk)](#neden-önemli-problem-ve-boşluk)
+- [Özgün katkı](#özgün-katkı)
+- [Ne yapar? (somut akış)](#ne-yapar-somut-akış)
+- [Mimari](#mimari)
+- [Kapsam — bilerek küçük](#kapsam--bilerek-küçük)
+- [Teknoloji ve veri](#teknoloji-ve-veri)
+- [Proje durumu](#proje-durumu)
+- [Yol haritası](#yol-haritası)
+- [Dürüstlük ve sınırlar](#dürüstlük-ve-sınırlar)
+- [Kurulum](#kurulum)
+- [Lisans ve atıf](#lisans-ve-atıf)
 
 ---
 
 ## Tez
 
-> Bir havadan ML sisteminin güvenlik argümanı, elle değil, çalışan sistemin test kanıtından
+> **Bir havadan ML sisteminin güvenlik argümanı, elle değil, çalışan sistemin test kanıtından
 > otomatik doğar ve onunla senkron kalır — bir gereksinim kırılınca argüman kendiliğinden
-> "desteklenmiyor" hâline gelir.
+> "desteklenmiyor" hâline gelir.**
 
-## Ne yapar (hedef)
+AVAK yapay zekânın *kendisini* yazmaz (YOLOv8 hazır). AVAK, o yapay zekânın **güvenli
+kullanıldığını gösteren kanıt zincirini** otomatikleştiren güvence katmanını yazar.
 
-- **Sınıf-bazlı ODD izleme:** sistem-seviyesi + her nesne sınıfı için ayrı operasyonel sınır kontrolü; doğruluğu AU-AIR ground-truth'una karşı ölçülür.
-- **Otomatik assurance case (GSN):** gereksinim → test → kanıt zincirini renkli bir güvenlik argümanı grafiğine (SVG) dönüştürür; test kırılınca ilgili hedef kırmızıya döner.
-- **Fault injection:** argümanın *sağlam* olduğunu kanıtlar — kasıtlı kırılan bir gereksinim doğru hedefi düşürüyor mu?
-- **Compliance regression diff:** model sürümleri arası güvence metriklerindeki gerilemeyi yakalar.
+---
 
-## Önemli — dürüstlük notu
+## Neden önemli? (problem ve boşluk)
 
-Bu proje, bir dronun güvenli *olduğunu* değil, **güvenlik kanıtının nasıl otomatik üretileceğini**
-gösterir. Bir *metodoloji/referans uygulamadır*, sertifikalı bir ürün değil.
-Detaylı sınırlar için: [`docs/limitations.md`](docs/limitations.md).
+Havacılık ve savunmada bir yapay zekâ sistemini sahaya süremezsin; önce **"bu güvenli" diyen
+yapılandırılmış bir kanıt dosyası** sunman gerekir: hangi koşullarda çalışır, sınırları ne,
+bir şey ters giderse ne yapar, bunu nasıl test ettin. Avrupa havacılık otoritesi EASA'nın bunun
+için tanımladığı yaşam döngüsüne **W-shape** denir.
 
-## Kurulum (yakında)
+**Boşluk:** Bu süreç bugün büyük ölçüde **elle, dağınık, Excel'le** yürütülüyor. Akademik
+literatür *nasıl yapılması gerektiğini* tartışıyor; YOLO + drone repoları bol. Ama ikisini
+birleştiren, **çalışan, açık kaynak, kanıtı otomatik üreten bir referans uygulama yok.**
 
-```bash
-pip install -e .
-avak run --scene clip01.json
+**AVAK bu boşluğu doldurur.** Önemi de buradan gelir: bu, "bir model daha eğittim" değil,
+**bir yapay zekânın güvenliğinin nasıl denetlenebilir ve kanıtlanabilir kılınacağını çalışır
+halde gösteren** bir referanstır. Savunma/İHA üreticilerinin, otonomi startuplarının ve
+sertifikasyon ekiplerinin hepsinin bu kanıtı üretme zorunluluğu var.
+
+---
+
+## Özgün katkı
+
+Projenin değeri yeni bir algoritma değil — **kimsenin açık kaynakta düzgün birleştirmediği
+güvence entegrasyonu** ve onu otomatikleştirmek. Üç derin çekirdek:
+
+| | Katkı | Neden özgün |
+|---|-------|-------------|
+| **★A** | **Sınıf-bazlı ODD izleme** | Tek sistem-sınırı yerine her nesne sınıfı için ayrı operasyonel sınır; ve monitörün doğruluğu **gerçek ground-truth'a karşı ölçülür** (yakaladığı ihlal gerçekten ihlal mi?). |
+| **★B** | **Otomatik assurance case (GSN)** | Güvenlik argümanı test kanıtından kendiliğinden doğar; test kırılınca ilgili dal kırmızıya döner. **Headline katkı.** Açık kaynakta CI'dan beslenen çalışan örnek yok. |
+| **★C** | **Compliance regression diff** | Modelin yeni sürümü güvence metriklerinde *gerilemiş* mi? Sıradan ML CI yalnız accuracy bakar; AVAK uyum regresyonunu yakalar. |
+
+**Asıl ayırt edici: doğruluğu kanıtlamak.** Çoğu proje "aracım çalışıyor" der. AVAK
+**"aracım doğru"** der ve bunu **fault-injection** ile kanıtlar — kuralları kasıtlı kırıp
+denetçinin gerçekten yakaladığını gösterir. Yani *"monitör yazdım"* değil,
+**"monitörün doğru çalıştığını kanıtladım."** Mühendislik olgunluğu burada.
+
+**Dürüst novelty sınırı:** GSN, ODD ve regression diff ayrı ayrı yeni değil. Katkı, bunları
+EASA W-shape'e eşlenmiş, çalışan, açık kaynak ve kanıtı-otomatik tek bir referansta
+birleştirmek ve sağlamlığını fault-injection ile göstermektir. Bu bir **sistem/mühendislik
+katkısıdır** ve böyle sunulur.
+
+---
+
+## Ne yapar? (somut akış)
+
+Gerçek AU-AIR drone verisini (kare + telemetri: irtifa, hız, GPS, IMU) replay eder. Her kare için:
+
+1. **Model bütünlüğü:** ağırlık dosyasının parmak izi beklenenle aynı mı? Değilse sistem başlamaz.
+2. **Tespit:** YOLOv8 nesneleri tanır (GPU'da ~6 ms).
+3. **ODD kontrolü (★A):** o anki telemetri güvenli zarfın içinde mi? Sistem + sınıf bazında.
+4. **İhlalde:** en yakın geçerli değer not edilir, durum **HOLD**'a alınır.
+5. **Kayıt:** kare kare `decision_log.jsonl`.
+6. **Assurance case (★B):** tüm kanıttan otomatik renkli güvenlik argümanı (SVG) üretilir.
+
+Ek araçlar: ODD-sınırlı görüntü-kalitesi robustness ölçümü, sürümler arası compliance diff (★C).
+
+---
+
+## Mimari
+
+```
+ AU-AIR replay ──▶ YOLOv8 (dependency) ──┐
+ (kare+telemetri)                         ▼
+                          ┌─────────── Assurance Layer (öz kod) ───────────┐
+                          │  ODD Monitor (★A) │ Invariant Checker          │
+                          │        │                    │                   │
+                          │        ▼                    ▼                   │
+                          │  Decision Logger (JSONL) ─▶ State Machine        │
+                          │                                NORMAL / HOLD     │
+                          └───────────────────┬───────────────────────────┘
+                                              ▼
+   ImgQuality Probe   Regression Diff (★C)   Assurance Case Gen (★B)
+          └──────────────────┴────────────────────┘
+                              ▼
+              docs/assurance_case.svg   ◀── tüm kanıtın bağlandığı omurga
+                              ▲
+              FAULT INJECTION ─┘  (gereksinimi kır → doğru düğüm kırmızı mı?)
 ```
 
-## Belgeler
+---
 
-- Tam tasarım: [`AVAK_proje_spec_v5.md`](AVAK_proje_spec_v5.md)
-- Mimari: `docs/architecture.md`
-- W-shape açıklaması: `docs/w_shape_explained.md`
-- Bilinen sınırlar: `docs/limitations.md`
+## Kapsam — bilerek küçük
 
-## Lisans
+Proje **kasıtlı olarak dar** tutulur: "az ama derin ve doğru". Tek kişilik, ~5 haftalık,
+öğrenerek yapılan bir iş.
 
-Bu deponun kendi kaynağı **Apache-2.0** ([`LICENSE`](LICENSE)).
-Bağımlılık olan Ultralytics YOLOv8 **AGPL-3.0** lisanslıdır; ticari kullanım planlıyorsanız
-`docs/limitations.md` içindeki lisans notunu okuyun.
+**Çekirdek (yapılır):** AU-AIR loader · inference wrapper · sınıf-bazlı ODD monitor ·
+invariant checker · decision logger · state machine (NORMAL/HOLD) · ODD-sınırlı görüntü-kalitesi
+probe · regression diff · otomatik assurance case · fault-injection doğrulaması.
+
+**Kapsam dışı / opsiyonel (çekirdek bitmeden yapılmaz):** STL temporal mantık · closed-loop
+simülasyon (AirSim) · conformal prediction · EVADE/kaçınma · PGD adversarial · web dashboard ·
+sentetik veri. Bunlar bilinçli olarak ertelendi; gerekçeler [`AVAK_proje_spec_v5.md`](AVAK_proje_spec_v5.md)
+Bölüm 13'te.
+
+> Scope disiplini bir özelliktir: küçük, doğru ve bitmiş > büyük, gösterişli ve yarım.
+
+---
+
+## Teknoloji ve veri
+
+| | |
+|---|---|
+| **Model** | Ultralytics YOLOv8 (hazır, dependency) |
+| **Veri** | AU-AIR — 32.823 etiketli kare, **telemetrili** (irtifa 2.8–30.6 m, hız 0–4.5 m/s), 8 sınıf, CC-BY |
+| **Diller/araçlar** | Python 3.11 · pydantic · OpenCV · graphviz · pytest · ruff · mypy |
+| **Donanım** | GPU (geliştirme: RTX 5070, CUDA 12.8, torch cu128) |
+| **Lisans** | Kendi kodu Apache-2.0 |
+
+> **Veri notu:** AU-AIR'ın resmi linki çöküktü; çalışan bir ayna (Google Drive + gdown) ile
+> kurtarıldı ve formatı doğrulandı. Ham veri "kirli" (irtifa mm, anahtar tipo'ları); loader
+> bunu tek noktada temizler. Ayrıntı: [`docs/proje_nedir.md`](docs/proje_nedir.md).
+
+---
+
+## Proje durumu
+
+**Erken geliştirme — temel ve veri hattı kuruldu, güvence çekirdeği henüz başlıyor.**
+
+| Aşama | Durum |
+|-------|-------|
+| Repo, lisans, yönetişim (CLAUDE.md, agent'lar) | ✅ Tamam |
+| Ortam: torch cu128 + RTX 5070 + YOLOv8 inference (6 ms) | ✅ Doğrulandı |
+| AU-AIR verisi: yerelde, format + telemetri doğrulandı (32.823/32.823 hizalı) | ✅ Tamam |
+| **AU-AIR loader** (anti-corruption layer, lint+tip temiz, test edildi) | ✅ **Tamam** |
+| Inference wrapper (YOLO + invariant) | ⏳ Sıradaki |
+| ODD monitor (★A) · assurance case (★B) · regression (★C) · fault injection | ⬜ Planlı |
+
+---
+
+## Yol haritası
+
+1. **İskelet & veri** — paket, AU-AIR loader, inference wrapper *(devam ediyor)*
+2. **Specs & ODD** — pydantic şemalar, sınıf-bazlı ODD, MLMD invariant'ları
+3. **ODD monitor + doğrulama (★A)** — runtime izleme, ground-truth'a karşı precision/recall
+4. **Assurance case + fault injection (★B)** — GSN üreteç, "argüman yalan söylemiyor" kanıtı
+5. **Robustness + regression (★C) + doküman + demo**
+
+Ayrıntılı haftalık plan: [`AVAK_proje_spec_v5.md`](AVAK_proje_spec_v5.md) Bölüm 9.
+
+---
+
+## Dürüstlük ve sınırlar
+
+- **Sertifikalı güvenli bir dron değil** — güvenliğin *kanıtının nasıl üretileceğini* gösteren
+  bir metodoloji/referans uygulamadır.
+- **Yeni bir AI algoritması değil** — katkı güvence entegrasyonu ve otomasyonudur.
+- **Replay'dir, canlı uçuş değil** — canlı simülasyon opsiyonel/ileriki adımdır.
+- **Lisans:** kendi kodu Apache-2.0; bağımlılık Ultralytics YOLOv8 **AGPL-3.0** — ticari
+  kullanımda copyleft tetiklenir.
+
+Tüm sınırlar: [`docs/limitations.md`](docs/limitations.md).
+
+---
+
+## Kurulum
+
+> Henüz erken geliştirme; uçtan uca CLI tamamlanınca güncellenecek.
+
+```bash
+git clone https://github.com/AxelABC00/Avak.git
+cd Avak
+python -m venv .venv && . .venv/Scripts/activate   # Windows
+pip install -e ".[dev]"
+# AU-AIR verisi (gdown ile): bkz. docs/proje_nedir.md
+```
+
+---
+
+## Lisans ve atıf
+
+- **Lisans:** Apache-2.0 ([`LICENSE`](LICENSE))
+- **Atıf:** [`CITATION.cff`](CITATION.cff)
+
+Bu proje bir öğrenme + portföy çalışmasıdır; geri bildirim ve issue'lar memnuniyetle karşılanır.
