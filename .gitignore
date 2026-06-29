@@ -18,8 +18,9 @@ htmlcov/
 report.html
 
 # Veri ve model ağırlıkları (repoya konmaz — büyük)
-data/
-datasets/
+# NOT: köke sabit (/) — yoksa src/avak/data gibi kaynak klasörleri de yutar
+/data/
+/datasets/
 *.pt
 *.onnx
 *.engine
