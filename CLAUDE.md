@@ -4,14 +4,18 @@ Bu dosya her oturumda otomatik yüklenir. Aşağıdaki kurallar **bağlayıcıd�
 
 ## Proje özeti
 
-AVAK (Aerial Vision Assurance Kit): EASA W-shape uyumlu, YOLOv8 + AU-AIR üzerine açık kaynak
-güvence referans uygulaması. **Aktif spec: `AVAK_proje_spec_v5.md`** (eski sürümler `archive/`).
+AVAK (Aerial Vision Assurance Kit): EASA W-shape uyumlu, YOLO11 + AU-AIR üzerine açık kaynak
+Run-Time Assurance (RTA) referans uygulaması. **Aktif spec: `AVAK_proje_spec_v5.md`, v5.1
+revizyonu** (eski sürümler `archive/`). Savunma konumlandırması: spec §2.5 +
+`docs/defense_alignment.md` (RTA/ASTM F3269 dili; sertifikasyon İDDİA EDİLMEZ).
 
 **Tez:** Güvenlik argümanı (GSN assurance case) çalışan test kanıtından otomatik doğar;
 kanıt kırılınca argüman düğümü düşer. Doğruluk **fault-injection** ile kanıtlanır.
 
-**Çekirdek (sadece bunlar):** ★A sınıf-bazlı ODD monitor (ground-truth'a karşı doğrulanır),
-★B otomatik assurance case (fault-injection ile sağlamlık), ★C compliance regression diff.
+**Çekirdek (sadece bunlar):** ★A sınıf-bazlı ODD monitor (ground-truth'a karşı doğrulanır;
+`lighting` görüntü istatistiğinden ölçülür, eşikler AU-AIR dağılımından türetilir),
+★B otomatik assurance case (fault-injection ile sağlamlık), ★C compliance regression diff
+(gerçek sürüm geçişi yolov8n→yolo11n ile gösterilir).
 
 ## 1. Kapsam disiplini (EN ÖNEMLİ KURAL)
 

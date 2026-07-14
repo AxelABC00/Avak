@@ -1,8 +1,14 @@
 # AVAK v5: Aerial Vision Assurance Kit
 
-**Alt başlık:** EASA W-shape uyumlu, Ultralytics YOLOv8 üzerine kurulu açık kaynak referans uygulama. Tek bir net tez, üç derin çekirdek, ve hepsinin doğruluğunu kanıtlayan bir fault-injection omurgası.
+**Alt başlık:** EASA W-shape uyumlu, Ultralytics YOLO üzerine kurulu açık kaynak **Run-Time Assurance (RTA)** referans uygulaması. Tek bir net tez, üç derin çekirdek, ve hepsinin doğruluğunu kanıtlayan bir fault-injection omurgası.
 
 **v4'ten farkı (neden küçüldü):** v4 yedi katkıya yayılmıştı; bazıları sığdı (counterfactual = kırpma, ODD-kısıtlı PGD = bulanık). v5 odaklanır: **az ama derin ve doğru.** Yedi katkı → üç derin çekirdek + doğrulama omurgası. Süre 6 → 5 hafta. Amaç "çok şey yapmak" değil, **doğru işi doğru yapmak ve yaparken öğrenmek.**
+
+**v5.1 revizyonu (2026-07 güncellik + savunma konumlandırması; kapsam DEĞİŞMEDİ):**
+- Model: YOLOv8 → **YOLO11n** (ana model). ★C regression diff **gerçek sürüm geçişiyle** gösterilir: yolov8n (baseline) → yolo11n (candidate) — uydurma log yerine gerçek senaryo.
+- EASA dili: "Issue 2 uyumlu, **Proposed Issue 3'ün (Haz 2026) farkında**" — W-shape Issue 3'te de korunuyor, hiza bozulmadı.
+- ★A'ya **görüntü-istatistiği ışık denetimi** eklendi: ODD'deki `lighting` parametresi artık metadata varsayımı değil, karedeki parlaklık/kontrast/entropiden **gerçekten ölçülür** (DLR CEAS 2025 ile aynı yöntem; yeni bağımlılık yok).
+- Savunma konumlandırması işlendi: RTA / ASTM F3269 / MIL-HDBK-516C / DoD T&E dili — bkz. §2.5 ve `docs/defense_alignment.md`. **Kod mimarisi değişmedi; çerçeve netleşti.**
 
 ---
 
@@ -19,7 +25,9 @@ Bu proje aynı zamanda bir **öğrenme projesi**. O yüzden:
 
 ## 1. Tek Cümlede Proje
 
-YOLOv8 + AU-AIR üzerine kurulu, havadan nesne tespiti yapan bir ML sisteminin **güvenlik argümanını (assurance case) çalışan test kanıtından otomatik üreten ve onunla senkron tutan**; sınıf-bazlı ODD ihlallerini runtime izleyen ve bu izleyicinin **doğruluğunu fault-injection ile kanıtlayan** açık kaynak W-shape referans uygulaması.
+YOLO11 + AU-AIR üzerine kurulu, havadan nesne tespiti yapan bir ML sisteminin **güvenlik argümanını (assurance case) çalışan test kanıtından otomatik üreten ve onunla senkron tutan**; sınıf-bazlı ODD ihlallerini runtime izleyen ve bu izleyicinin **doğruluğunu fault-injection ile kanıtlayan** açık kaynak W-shape referans uygulaması.
+
+**Net amaç (savunma bağlamı):** Otonom hedef/nesne tespiti yapan hava sistemleri için, güvenlik argümanını test kanıtından otomatik üreten ve sağlamlığını fault-injection ile kanıtlayan açık kaynak **Run-Time Assurance** referansı — sivil çerçevede (EASA W-shape) geliştirildi, askeri airworthiness dünyasına (MIL-HDBK-516C, STANAG 4671) taşınabilir. Hedef kitle: savunma/İHA ekiplerinin V&V–T&E ihtiyacı (bkz. §2.5).
 
 ---
 
@@ -35,9 +43,9 @@ Bu açık kaynakta gerçekten yok. Headline bu. Diğer her şey bu teze kanıt �
 
 | # | Katkı | Neden özgün/değerli | Derinlik = doğru yapmak |
 |---|-------|---------------------|--------------------------|
-| **★A** | Sınıf-bazlı ODD monitor | Tek sistem-ODD'si standart; sınıf-bazlı somut implementasyon yok | Monitörü **AU-AIR ground-truth'una karşı doğrula** (kendi precision/recall'u) |
-| **★B** | Otomatik assurance case (GSN) | CI kanıtından beslenen, ML/CV için açık kaynak çalışan örnek yok | **Fault injection:** gereksinim kır → doğru Goal kırmızı (argüman yalan söylemiyor kanıtı) |
-| **★C** | Compliance regression diff | ML CI yalnız accuracy bakar; compliance regresyonu bakılmaz | **Bilinen gerileme enjekte et → yakalıyor mu** doğrula |
+| **★A** | Sınıf-bazlı ODD monitor (RTA safety monitor) | Tek sistem-ODD'si standart; sınıf-bazlı somut implementasyon yok. `lighting` gibi ODD parametreleri metadata varsayımı değil, **görüntüden ölçülür** (parlaklık/kontrast/entropi) | Monitörü **AU-AIR ground-truth'una karşı doğrula** (kendi precision/recall'u) |
+| **★B** | Otomatik assurance case (GSN) | CI kanıtından beslenen, ML/CV için açık kaynak çalışan örnek yok (2026-07 doğrulandı; ticari benzeri Argevide fikri teyit ediyor, açık boşluk duruyor) | **Fault injection:** gereksinim kır → doğru Goal kırmızı (argüman yalan söylemiyor kanıtı) |
+| **★C** | Compliance regression diff | ML CI yalnız accuracy bakar; compliance regresyonu bakılmaz. **Gerçek sürüm geçişiyle gösterilir:** yolov8n → yolo11n | **Bilinen gerileme enjekte et → yakalıyor mu** doğrula |
 
 ### 2.3 Asıl fark: doğruluğu kanıtlamak
 
@@ -47,6 +55,20 @@ Bu projenin CV/portföyde fark yaratan yanı feature sayısı değil, **olgunluk
 
 GSN, ODD, regression diff ayrı ayrı yeni değil. Novelty = **bunların EASA W-shape'e eşlenmiş, çalışan, açık kaynak, kanıtı-otomatik bir referansta birleştirilmesi** + assurance case'in sağlamlığının fault-injection ile gösterilmesi. Yeni algoritma iddiası yok; **sistem/mühendislik katkısı.** (Bkz. Bölüm 11.)
 
+### 2.5 Savunma konumlandırması (kod değişmez, dil hizalanır)
+
+AVAK'ın yaptığı işin savunma dünyasında yerleşik adı **Run-Time Assurance (RTA)** — ASTM F3269-21'in "simplex / safety monitor" mimarisi:
+
+| AVAK bileşeni | Savunma terminolojisi karşılığı |
+|---------------|-------------------------------|
+| ODD monitor (★A) | RTA **safety monitor** (ASTM F3269-21) |
+| State machine HOLD | **Safe-bounding / recovery function** geçişi; human-on-the-loop reset (DoDD 3000.09 dili) |
+| Ground-truth doğrulama + fault injection | **V&V / T&E kanıtı**; "auditable & traceable" (DoDD 3000.09) |
+| Regression diff (★C) | **Sürekli güncellenen yeteneklerde regresyon V&V** (DoD DT&E Guidebook 2025'in açık talebi) |
+| Otomatik GSN case (★B) | UK JSP 936 / NATO DARB'ın beklediği **assurance case** çıktısı |
+
+Askeri airworthiness köprüsü: MIL-HDBK-516C'ye assurance-argument + RTA ile eşleme yapan hakemli çalışma (arXiv 2303.15568) anlatının dayanağıdır. STANAG 4671 ML konusunda sessizdir → AVAK "test-kanıtı-arşivi felsefesini ML bileşenlerine genişleten referans" olarak konumlanır. Türkiye kancası: SSB OTAG raporunun "güvenilirlik + açıklanabilirlik" gündemi, TÜBİTAK "güvenilir YZ damgası", ISO/IEC 42001. Ayrıntı ve tüm kaynaklar: `docs/defense_alignment.md`.
+
 ---
 
 ## 3. Yapı Taşları
@@ -55,7 +77,7 @@ Hiçbiri fork değil, hepsi dependency:
 
 | Bileşen | Paket | Rolü |
 |---------|-------|------|
-| Detection + tracking | `ultralytics>=8.2,<9.0` | YOLO + tracker, tek çağrı |
+| Detection + tracking | `ultralytics>=8.4,<9.0` | **YOLO11n** ana model (+ yolov8n yalnız ★C baseline'ı olarak), tek çağrı |
 | Veri | AU-AIR (Bozcani et al., 2020) | RGB + telemetri senkron |
 | Schema | `pydantic>=2.0` | YAML spec parse + validate |
 | Assurance case (★B) | `graphviz` | GSN grafiği render |
@@ -134,9 +156,12 @@ odd_version: "1.0"
 system: "AVAK aerial object detector"
 
 system_parameters:
-  altitude_agl_m:   {range: [5, 60]}
+  altitude_agl_m:   {range: [5, 60]}      # NOT: gerçek AU-AIR dağılımı 2.8-30.6 m — sınırlar
+                                           # Session 4'te kullanıcıyla gözden geçirilecek
   ground_speed_m_s: {range: [0, 15]}
-  lighting:         {enum: [daylight]}
+  lighting:                                # metadata varsayımı DEĞİL — görüntüden ölçülür (★A):
+    brightness_mean: {range: [60, 200]}    # 8-bit gri ortalama; eşikler AU-AIR
+    contrast_std:    {range: [30, null]}   # dağılımından türetilecek (uydurma sayı yok)
   weather:          {enum: [clear, light_cloud]}
   viewing_angle_deg:{range: [-90, -30]}
 
@@ -155,7 +180,7 @@ operational_envelope:
 
 ```yaml
 mlmd_version: "1.0"
-model: {identifier: "yolov8n.pt", source: "ultralytics 8.2.x", weights_hash: "sha256:..."}
+model: {identifier: "yolo11n.pt", source: "ultralytics 8.4.x", weights_hash: "sha256:..."}
 input: {shape: [1,3,640,640], dtype: "uint8", color_space: "RGB"}
 invariants:
   - {id: "INV-01", statement: "Sadece target_classes valid"}
@@ -217,7 +242,7 @@ EASA Concept Paper Issue 2'den en az 6 objective ↔ artefakt (DA-01, DM-04, LM-
 | Modül | Katkı | Ne yapar |
 |-------|-------|----------|
 | `inference/pipeline.py` | — | Ultralytics çağrısı + invariant filtre + load-time hash check (hafif) |
-| `assurance/odd_monitor.py` | ★A | system + per-class ODD; ihlalde en yakın geçerli değeri de önerir (eski counterfactual, artık alçakgönüllü bir özellik) |
+| `assurance/odd_monitor.py` | ★A | system + per-class ODD; `lighting` parametresini görüntü istatistiğinden ölçer (parlaklık/kontrast — basit OpenCV, DLR CEAS 2025 yöntemi); ihlalde en yakın geçerli değeri de önerir (eski counterfactual, artık alçakgönüllü bir özellik) |
 | `assurance/decision_logger.py` | — | Her step JSONL |
 | `assurance/invariant_checker.py` | — | MLMD invariant'ları |
 | `assurance/assurance_case.py` | ★B | GSN + traceability status → renkli SVG; çözülmemiş Goal varsa exit≠0 |
@@ -286,9 +311,10 @@ avak/
 - **Acceptance:** `avak run --scene clip01.json` → ekranda bbox + track_id + telemetri.
 
 ### Hafta 2 — ODD kavramı + sınıf-bazlı monitor (★A)
-**Öğreneceğin:** ODD nedir (EASA bağlamında), pydantic ile şema doğrulama, runtime monitoring mantığı.
+**Öğreneceğin:** ODD nedir (EASA bağlamında), pydantic ile şema doğrulama, runtime monitoring mantığı, RTA/safety-monitor kavramı.
 - pydantic schemas + `ODD.yaml`, `MLMD.yaml`
 - `odd_monitor.py` (system + per-class + en yakın geçerli değer önerisi)
+- `lighting` denetimi: parlaklık/kontrast istatistiği (eşikler AU-AIR dağılımından türetilir — uydurma sayı yok)
 - `decision_logger.py`, `invariant_checker.py`, `state_machine.py` (NORMAL/HOLD)
 - **Acceptance:** Clip → `decision_log.jsonl`; yapay ODD-dışı telemetride HOLD + öneri logda.
 
@@ -309,6 +335,7 @@ avak/
 **Öğreneceğin:** Görüntü-kalitesi robustness ölçümü, ML için regression testi, açık kaynak repo hijyeni.
 - `img_quality_probe.py` (ODD-sınırlı brightness/kontrast/gürültü) + `test_robust_01.py`
 - `regression/diff.py` (★C) + bilinen gerileme enjekte eden test
+- ★C gösterimi gerçek sürüm geçişiyle: yolov8n (baseline) vs yolo11n (candidate) — iki gerçek model, uydurma log yok
 - README (mimari + assurance_case.svg gömülü + kurulum), `w_shape_explained.md`, 30-60 sn demo
 - **Acceptance:** robustness tablosu; `avak regression` regresyonda exit≠0; README ile yabancı 5 dk'da çalıştırır.
 
@@ -318,9 +345,9 @@ avak/
 
 1. `pytest` GREEN: en az 5 func + 3 assur + 1 robust + 1 regression + **1 fault-injection** + 1 perf.
 2. `decision_log.jsonl` schema valid; her ODD ihlali için en yakın geçerli değer önerisi içerir.
-3. **★A doğruluk:** ODD monitörünün AU-AIR ground-truth'a karşı precision/recall raporu üretilir.
+3. **★A doğruluk:** ODD monitörünün AU-AIR ground-truth'a karşı precision/recall raporu üretilir; `lighting` parametresi görüntüden ölçülür (metadata varsayımı değil), eşikleri veri dağılımından türetilmiştir.
 4. **★B sağlamlık (kalp):** fault injection testinde bir gereksinim kırılınca doğru Goal `UNSUPPORTED` olur — argüman yalan söylemez.
-5. **★C:** bilinen bir gerileme enjekte edildiğinde `avak regression` yakalar, exit≠0.
+5. **★C:** bilinen bir gerileme enjekte edildiğinde `avak regression` yakalar, exit≠0; demo diff'i iki gerçek model sürümüyle (yolov8n → yolo11n) üretilir.
 6. `img_quality_probe` en az 3 perturbasyon × 2 şiddet tablosu üretir.
 7. `avak assurance-case` `docs/assurance_case.svg` üretir.
 8. README'de mimari, assurance case SVG, kurulum, demo; `w_shape_mapping.md` ≥6 objective.
@@ -344,7 +371,7 @@ Bunları repo'ya `docs/limitations.md` olarak da koy — "yazar sınırların fa
 
 ```
 AVAK: HAVADAN GÖRÜ İÇİN W-SHAPE ASSURANCE REFERANS UYGULAMASI            tarih
-• EASA W-shape döngüsünün açık kaynak yaşayan uygulamasını yayımladım; YOLOv8 + AU-AIR
+• EASA W-shape döngüsünün açık kaynak yaşayan uygulamasını yayımladım; YOLO11 + AU-AIR
   üzerine sınıf-bazlı ODD runtime monitor ve karar state machine'i entegre ettim.
 • Güvenlik argümanını (GSN assurance case) test kanıtından otomatik üreten ve fault-injection
   ile sağlamlığını kanıtlayan bir üreteç geliştirdim — kanıt kırılınca argüman düğümü düşüyor.
@@ -371,10 +398,10 @@ Bunlar projeyi büyütür — sadece çekirdek bitip sağlamsa ve zaman/istek va
 | Hafta | Oku | Neden o hafta |
 |-------|-----|----------------|
 | 1 | AU-AIR paper (arXiv:2001.11737), Ultralytics docs | loader + inference |
-| 2 | EASA AI Concept Paper Issue 2 (ODD bölümleri), NASA NTRS-20230002398 | ODD kavramı + sınıf-bazlı |
-| 3 | (precision/recall temel) | monitör doğrulama |
+| 2 | EASA AI Concept Paper Issue 2 (ODD bölümleri; Proposed Issue 3 Haz 2026 — W-shape korunuyor), NASA NTRS-20230002398, DLR CEAS 2025 (ODD/OOD runtime monitoring taksonomisi) | ODD kavramı + sınıf-bazlı + ışık denetimi |
+| 3 | (precision/recall temel), ASTM F3269-21 özeti + arXiv 2303.15568 (RTA→MIL-HDBK-516C) | monitör doğrulama + savunma dili |
 | 4 | GSN Community Standard v3, Denney & Pai "Dynamic Safety Cases" | assurance case + fault injection |
-| 5 | TRADES (robustness sezgisi), ASAM OpenODD | probe + ODD format |
+| 5 | TRADES (robustness sezgisi), ASAM OpenODD, DoD DT&E of AI-Enabled Systems Guidebook (2025) | probe + ODD format + ★C'nin T&E karşılığı |
 
 ---
 
@@ -412,3 +439,14 @@ Bunlar projeyi büyütür — sadece çekirdek bitip sağlamsa ve zaman/istek va
 | Asıl vurgu | feature sayısı | **doğruluğu kanıtlamak (fault injection)** |
 | Öğrenme | yok | her haftaya kavram + "önce anlat" kuralı |
 | Dürüstlük | dağınık | `docs/limitations.md` + §11 |
+
+## 17. v5 → v5.1 Değişiklik Özeti (2026-07)
+
+| Alan | v5 | v5.1 |
+|------|----|------|
+| Model | YOLOv8n | **YOLO11n** (v8n yalnız ★C baseline'ı) |
+| ★C gösterimi | yapay v1/v2 logları | **gerçek sürüm geçişi** yolov8n→yolo11n |
+| `lighting` ODD parametresi | enum, denetlenemez varsayım | **görüntüden ölçülür** (parlaklık/kontrast; eşikler AU-AIR dağılımından) |
+| EASA dili | "Issue 2" | "Issue 2 uyumlu, Proposed Issue 3 (Haz 2026) farkında" |
+| Konumlandırma | genel güvence | + **RTA/savunma çerçevesi** (§2.5, `docs/defense_alignment.md`) |
+| Kapsam | 3 çekirdek + omurga | **değişmedi** — yalnız dil/atıf/model güncellendi |

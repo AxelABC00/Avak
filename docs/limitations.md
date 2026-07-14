@@ -5,7 +5,7 @@ Bunları açıkça yazmak, projenin olgunluğunun bir parçasıdır.
 
 ## 1. Lisans (ticari kullanım için kritik)
 
-Bu deponun kendi kaynağı **Apache-2.0**. Ancak bağımlılık olan **Ultralytics YOLOv8 AGPL-3.0**
+Bu deponun kendi kaynağı **Apache-2.0**. Ancak bağımlılık olan **Ultralytics YOLO (v8/11) AGPL-3.0**
 lisanslıdır. Sonuçları:
 
 - **Açık kaynak / araştırma / öğrenme kullanımı:** sorun yok.

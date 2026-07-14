@@ -35,8 +35,14 @@
 > otomatik doğar ve onunla senkron kalır — bir gereksinim kırılınca argüman kendiliğinden
 > "desteklenmiyor" hâline gelir.**
 
-AVAK yapay zekânın *kendisini* yazmaz (YOLOv8 hazır). AVAK, o yapay zekânın **güvenli
-kullanıldığını gösteren kanıt zincirini** otomatikleştiren güvence katmanını yazar.
+AVAK yapay zekânın *kendisini* yazmaz (Ultralytics YOLO11 hazır). AVAK, o yapay zekânın
+**güvenli kullanıldığını gösteren kanıt zincirini** otomatikleştiren güvence katmanını yazar.
+
+**Net amaç:** Otonom hedef/nesne tespiti yapan hava sistemleri için, güvenlik argümanını test
+kanıtından otomatik üreten ve sağlamlığını fault-injection ile kanıtlayan açık kaynak
+**Run-Time Assurance (RTA)** referansı — sivil çerçevede (EASA W-shape; Issue 2 uyumlu,
+Proposed Issue 3 farkında) geliştirildi, askeri airworthiness dünyasına (MIL-HDBK-516C,
+STANAG 4671) taşınabilir. Ayrıntı: [`docs/defense_alignment.md`](docs/defense_alignment.md).
 
 ---
 
@@ -65,9 +71,9 @@ güvence entegrasyonu** ve onu otomatikleştirmek. Üç derin çekirdek:
 
 | | Katkı | Neden özgün |
 |---|-------|-------------|
-| **★A** | **Sınıf-bazlı ODD izleme** | Tek sistem-sınırı yerine her nesne sınıfı için ayrı operasyonel sınır; ve monitörün doğruluğu **gerçek ground-truth'a karşı ölçülür** (yakaladığı ihlal gerçekten ihlal mi?). |
+| **★A** | **Sınıf-bazlı ODD izleme** | Tek sistem-sınırı yerine her nesne sınıfı için ayrı operasyonel sınır; `lighting` gibi parametreler metadata varsayımı değil **görüntüden ölçülür**; ve monitörün doğruluğu **gerçek ground-truth'a karşı ölçülür** (yakaladığı ihlal gerçekten ihlal mi?). |
 | **★B** | **Otomatik assurance case (GSN)** | Güvenlik argümanı test kanıtından kendiliğinden doğar; test kırılınca ilgili dal kırmızıya döner. **Headline katkı.** Açık kaynakta CI'dan beslenen çalışan örnek yok. |
-| **★C** | **Compliance regression diff** | Modelin yeni sürümü güvence metriklerinde *gerilemiş* mi? Sıradan ML CI yalnız accuracy bakar; AVAK uyum regresyonunu yakalar. |
+| **★C** | **Compliance regression diff** | Modelin yeni sürümü güvence metriklerinde *gerilemiş* mi? Sıradan ML CI yalnız accuracy bakar; AVAK uyum regresyonunu yakalar — **gerçek bir sürüm geçişiyle gösterilir** (yolov8n → yolo11n), uydurma loglarla değil. |
 
 **Asıl ayırt edici: doğruluğu kanıtlamak.** Çoğu proje "aracım çalışıyor" der. AVAK
 **"aracım doğru"** der ve bunu **fault-injection** ile kanıtlar — kuralları kasıtlı kırıp
@@ -86,7 +92,7 @@ katkısıdır** ve böyle sunulur.
 Gerçek AU-AIR drone verisini (kare + telemetri: irtifa, hız, GPS, IMU) replay eder. Her kare için:
 
 1. **Model bütünlüğü:** ağırlık dosyasının parmak izi beklenenle aynı mı? Değilse sistem başlamaz.
-2. **Tespit:** YOLOv8 nesneleri tanır (GPU'da ~6 ms).
+2. **Tespit:** YOLO11 nesneleri tanır (GPU'da ~6 ms).
 3. **ODD kontrolü (★A):** o anki telemetri güvenli zarfın içinde mi? Sistem + sınıf bazında.
 4. **İhlalde:** en yakın geçerli değer not edilir, durum **HOLD**'a alınır.
 5. **Kayıt:** kare kare `decision_log.jsonl`.
@@ -99,7 +105,7 @@ Ek araçlar: ODD-sınırlı görüntü-kalitesi robustness ölçümü, sürümle
 ## Mimari
 
 ```
- AU-AIR replay ──▶ YOLOv8 (dependency) ──┐
+ AU-AIR replay ──▶ YOLO11 (dependency) ──┐
  (kare+telemetri)                         ▼
                           ┌─────────── Assurance Layer (öz kod) ───────────┐
                           │  ODD Monitor (★A) │ Invariant Checker          │
@@ -141,7 +147,7 @@ Bölüm 13'te.
 
 | | |
 |---|---|
-| **Model** | Ultralytics YOLOv8 (hazır, dependency) |
+| **Model** | Ultralytics YOLO11n (hazır, dependency; yolov8n yalnız ★C regression baseline'ı) |
 | **Veri** | AU-AIR — 32.823 etiketli kare, **telemetrili** (irtifa 2.8–30.6 m, hız 0–4.5 m/s), 8 sınıf, CC-BY |
 | **Diller/araçlar** | Python 3.11 · pydantic · OpenCV · graphviz · pytest · ruff · mypy |
 | **Donanım** | GPU (geliştirme: RTX 5070, CUDA 12.8, torch cu128) |
@@ -160,7 +166,7 @@ Bölüm 13'te.
 | Aşama | Durum |
 |-------|-------|
 | Repo, lisans, yönetişim (CLAUDE.md, agent'lar) | ✅ Tamam |
-| Ortam: torch cu128 + RTX 5070 + YOLOv8 inference (6 ms) | ✅ Doğrulandı |
+| Ortam: torch cu128 + RTX 5070 + YOLO inference (6 ms) | ✅ Doğrulandı |
 | AU-AIR verisi: yerelde, format + telemetri doğrulandı (32.823/32.823 hizalı) | ✅ Tamam |
 | **AU-AIR loader** (anti-corruption layer, lint+tip temiz, test edildi) | ✅ **Tamam** |
 | Inference wrapper (YOLO + invariant) | ⏳ Sıradaki |
@@ -186,8 +192,11 @@ Ayrıntılı haftalık plan: [`AVAK_proje_spec_v5.md`](AVAK_proje_spec_v5.md) B�
   bir metodoloji/referans uygulamadır.
 - **Yeni bir AI algoritması değil** — katkı güvence entegrasyonu ve otomasyonudur.
 - **Replay'dir, canlı uçuş değil** — canlı simülasyon opsiyonel/ileriki adımdır.
-- **Lisans:** kendi kodu Apache-2.0; bağımlılık Ultralytics YOLOv8 **AGPL-3.0** — ticari
+- **Lisans:** kendi kodu Apache-2.0; bağımlılık Ultralytics YOLO **AGPL-3.0** — ticari
   kullanımda copyleft tetiklenir.
+- **Askeri standart iddiası yok:** savunma çerçeveleriyle hiza **kavramsaldır**
+  ([`docs/defense_alignment.md`](docs/defense_alignment.md)); hiçbir STANAG/MIL sertifikasyonu
+  iddia edilmez.
 
 Tüm sınırlar: [`docs/limitations.md`](docs/limitations.md).
 

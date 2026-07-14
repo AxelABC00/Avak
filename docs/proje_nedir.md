@@ -8,8 +8,8 @@
 
 ## Tek paragrafta
 
-AVAK, bir drone kamerasındaki nesne tanıma yapay zekâsının (YOLOv8) **etrafına bir denetim
-katmanı** örer. Bu katman sürekli şunu sorar: *"Bu yapay zekâ şu an güvenli kabul edilen
+AVAK, bir drone kamerasındaki nesne tanıma yapay zekâsının (Ultralytics YOLO11) **etrafına bir
+denetim katmanı** örer. Bu katman sürekli şunu sorar: *"Bu yapay zekâ şu an güvenli kabul edilen
 koşullarda mı çalışıyor? Kararları kurallara uyuyor mu? Uymuyorsa ne oldu, sistem ne yaptı?"*
 Ve en önemlisi: tüm bunların **yazılı kanıtını otomatik üretir.** Yapay zekânın kendisini
 yazmıyoruz (o hazır); biz onun "güvenli kullanıldığını gösteren kanıt dosyasını" otomatikleştiriyoruz.
@@ -44,7 +44,7 @@ telemetrisi) veriyoruz. Her kare için sırayla:
 
 1. **Model doğrulanır:** ağırlık dosyasının parmak izi beklenenle aynı mı? Değilse sistem
    hiç başlamaz (yanlış/bozuk model çalışmasın).
-2. **Nesneler tanınır:** YOLOv8 araba, insan, kamyon vb. tespit eder (GPU'da ~6 ms).
+2. **Nesneler tanınır:** YOLO11 araba, insan, kamyon vb. tespit eder (GPU'da ~6 ms).
 3. **ODD kontrolü (çekirdek):** O anki telemetri "güvenli zarfın" içinde mi?
    - Örn. gerçek veride irtifa çoğunlukla 20 m civarı; ama bazı kareler **5 m'nin altında** —
      bunlar **doğal kural ihlalleri.**
@@ -92,7 +92,7 @@ kanıtlar: kuralları kasıtlı kırıp denetçinin gerçekten yakaladığını 
 
 - **Sertifikalı güvenli bir dron değil.** Güvenliğin *kanıtının nasıl üretileceğini* gösteren
   bir **metodoloji/referans uygulamadır.**
-- **Yeni bir yapay zekâ algoritması değil.** Model (YOLOv8) hazır. Katkı, kimsenin düzgün
+- **Yeni bir yapay zekâ algoritması değil.** Model (YOLO11) hazır. Katkı, kimsenin düzgün
   yapmadığı **güvence entegrasyonu** ve onu otomatikleştirmek.
 - **Canlı uçuş değil.** Kayıtlı veri (replay) üzerinde çalışır; canlı simülasyon ileriki,
   opsiyonel bir adım.
@@ -104,7 +104,7 @@ kanıtlar: kuralları kasıtlı kırıp denetçinin gerçekten yakaladığını 
 
 | | |
 |---|---|
-| **Model** | Ultralytics YOLOv8 (hazır, dependency) |
+| **Model** | Ultralytics YOLO11 (hazır, dependency) |
 | **Veri** | AU-AIR — 32.823 kare, telemetrili, gerçek drone (CC-BY) |
 | **Dil/araçlar** | Python 3.11, pydantic (şema), graphviz (argüman grafiği), pytest |
 | **Donanım** | GPU üzerinde çalışır (geliştirme: RTX 5070, CUDA 12.8) |
