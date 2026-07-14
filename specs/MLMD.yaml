@@ -1,0 +1,27 @@
+# AVAK ML Model Description (MLMD)
+# Şema: src/avak/schemas.py::MlmdSpec ile doğrulanır (bilinmeyen alan = hata).
+#
+# NOT: weights_hash şu an KONUŞLU modelin gerçek özeti (pretrained yolo11n.pt).
+# AU-AIR fine-tune tamamlanınca identifier + hash, eğitilmiş ağırlıkla
+# güncellenecek (bkz. scripts/train_model.py, runs/yolo11n_auair/).
+
+mlmd_version: "1.0"
+
+model:
+  identifier: "yolo11n.pt"
+  source: "ultralytics 8.4.x"
+  weights_hash: "sha256:0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1"
+
+input:
+  shape: [1, 3, 640, 640]
+  dtype: "uint8"
+  color_space: "BGR"          # OpenCV/loader BGR verir; wrapper böyle besler
+
+invariants:
+  - {id: "INV-01", statement: "Yalnızca AU-AIR sınıflarına eşlenen tespitler geçerli; eşlenemeyen COCO sınıfları elenir"}
+  - {id: "INV-02", statement: "confidence < 0.25 olan tespitler elenir"}
+  - {id: "INV-03", statement: "bbox alanı < 10 px^2 olan tespitler elenir"}
+
+performance_envelope:
+  max_inference_latency_ms: 50
+  min_throughput_fps: 20
