@@ -8,8 +8,6 @@
 ![lisans](https://img.shields.io/badge/lisans-Apache--2.0-blue)
 ![python](https://img.shields.io/badge/python-3.11-blue)
 
-📖 **Hiç bilmiyorsan buradan başla:** [`docs/proje_nedir.md`](docs/proje_nedir.md) — jargonsuz, sade anlatım.
-📐 **Tam teknik tasarım:** [`AVAK_proje_spec_v5.md`](AVAK_proje_spec_v5.md)
 
 ---
 
