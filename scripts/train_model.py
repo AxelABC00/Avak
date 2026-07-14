@@ -18,6 +18,13 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8")  # Windows cp1254 tuzağı
     model_name = sys.argv[1] if len(sys.argv) > 1 else "yolo11n"
 
+    if "--resume" in sys.argv:
+        # Yarım kalan eğitime kaldığı epoch'tan devam et (checkpoint: last.pt).
+        ckpt = f"runs/detect/runs/{model_name}_auair/weights/last.pt"
+        YOLO(ckpt).train(resume=True)
+        print(f"EGITIM BITTI: {model_name} (resume)")
+        return
+
     model = YOLO(f"{model_name}.pt")
     model.train(
         data="data/auair_yolo/data.yaml",
