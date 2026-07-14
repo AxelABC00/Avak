@@ -120,10 +120,11 @@ kanıtlar: kuralları kasıtlı kırıp denetçinin gerçekten yakaladığını 
 
 ---
 
-## Kimin işine yarar?
+## Hedef kullanıcılar
 
-- **İşveren / mülakat:** "var olanı birleştirdim" değil, "güvence kanıt zincirini
-  otomatikleştirdim ve doğruluğunu kanıtladım" diyebilen bir portföy projesi.
-- **Akademik:** açık kaynakta olmayan bir referans uygulama; küçük bir sistem/araç makalesine
-  temel.
-- **Savunma / İHA ekipleri:** W-shape kanıtını elle üreten herkes için somut bir başlangıç noktası.
+- **Savunma / İHA geliştirme ekipleri:** otonom nesne-tespit sistemleri için W-shape/RTA
+  kanıtını bugün elle üreten ekiplere somut, çalıştırılabilir bir başlangıç noktası.
+- **Sertifikasyon / V&V–T&E mühendisleri:** "test kanıtından otomatik üretilen ve
+  fault-injection ile doğrulanan assurance case" pratiğinin uçtan uca örneği.
+- **Araştırmacılar:** açık kaynakta eşi bulunmayan bir referans uygulama; runtime assurance
+  ve dynamic safety case çalışmaları için tekrarlanabilir deney zemini.

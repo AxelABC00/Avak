@@ -2,7 +2,7 @@
 
 **Alt başlık:** EASA W-shape uyumlu, Ultralytics YOLO üzerine kurulu açık kaynak **Run-Time Assurance (RTA)** referans uygulaması. Tek bir net tez, üç derin çekirdek, ve hepsinin doğruluğunu kanıtlayan bir fault-injection omurgası.
 
-**v4'ten farkı (neden küçüldü):** v4 yedi katkıya yayılmıştı; bazıları sığdı (counterfactual = kırpma, ODD-kısıtlı PGD = bulanık). v5 odaklanır: **az ama derin ve doğru.** Yedi katkı → üç derin çekirdek + doğrulama omurgası. Süre 6 → 5 hafta. Amaç "çok şey yapmak" değil, **doğru işi doğru yapmak ve yaparken öğrenmek.**
+**v4'ten farkı (neden küçüldü):** v4 yedi katkıya yayılmıştı; bazıları sığdı (counterfactual = kırpma, ODD-kısıtlı PGD = bulanık). v5 odaklanır: **az ama derin ve doğru.** Yedi katkı → üç derin çekirdek + doğrulama omurgası. Süre 6 → 5 hafta. Amaç "çok şey yapmak" değil, **doğru işi doğru yapmak.**
 
 **v5.1 revizyonu (2026-07 güncellik + savunma konumlandırması; kapsam DEĞİŞMEDİ):**
 - Model: YOLOv8 → **YOLO11n** (ana model). ★C regression diff **gerçek sürüm geçişiyle** gösterilir: yolov8n (baseline) → yolo11n (candidate) — uydurma log yerine gerçek senaryo.
@@ -12,14 +12,14 @@
 
 ---
 
-## 0. Bu Doküman ve Öğrenme Yaklaşımı
+## 0. Geliştirme Metodolojisi
 
-Bu proje aynı zamanda bir **öğrenme projesi**. O yüzden:
+Proje **kavram-önce (concept-first)** bir metodolojiyle geliştirilir:
 
-- **Her hafta bir kavram öğreneceksin**, sadece kod yazmayacaksın. Aşağıda her hafta için "bu hafta ne öğreneceksin" notu var.
-- **Claude Code'a kural:** her oturumda önce kavramı 3-5 cümleyle anlat, *neden* böyle yaptığını söyle, sonra kodu küçük parçalar halinde yaz. Tek seferde 200 satır dökme. Kullanıcı her parçayı anlamadan ilerleme.
-- **Okuma → yapma bağı:** her haftanın referans okuması o haftanın koduyla doğrudan bağlı (Bölüm 14).
-- Hedef: proje bittiğinde sadece bir repo'n değil, **EASA assurance, ODD, runtime monitoring ve safety-case kavramlarını gerçekten bilen** biri olman.
+- **Her geliştirme haftasının tanımlı bir kavramsal odağı vardır** (ODD, GSN, fault injection vb.); implementasyon bu kavramın doğru anlaşılması üzerine kurulur.
+- **Geliştirme oturumu kuralı:** önce kavram ve tasarım gerekçesi kısaca ortaya konur, kod küçük ve incelenebilir parçalar hâlinde yazılır; her parçanın işlevi açıklanır.
+- **Okuma → implementasyon bağı:** her haftanın referans okuması o haftanın koduyla doğrudan ilişkilidir (Bölüm 14).
+- Bu metodoloji, güvence alanında **alan bilgisinin koda doğru yansımasını** garanti altına almayı amaçlar.
 
 ---
 
@@ -49,7 +49,7 @@ Bu açık kaynakta gerçekten yok. Headline bu. Diğer her şey bu teze kanıt �
 
 ### 2.3 Asıl fark: doğruluğu kanıtlamak
 
-Bu projenin CV/portföyde fark yaratan yanı feature sayısı değil, **olgunluk:** her aracın sadece çalıştığını değil, *doğru* olduğunu fault-injection ile kanıtlıyoruz. "Monitör yazdım" değil — **"monitörün doğruluğunu kanıtladım."** Bu yaklaşım bizzat özgün bir açı.
+Bu projenin ayırt edici yanı feature sayısı değil, **doğrulanmışlık:** her aracın sadece çalıştığı değil, *doğru* olduğu fault-injection ile kanıtlanır. "Monitör yazıldı" değil — **"monitörün doğruluğu kanıtlandı."** Bu yaklaşım bizzat özgün bir açıdır.
 
 ### 2.4 Dürüst novelty sınırı
 
@@ -86,7 +86,7 @@ Hiçbiri fork değil, hepsi dependency:
 | Diff (★C) | `deepdiff` | Regression diff |
 | Lint | `ruff`, `mypy` | Kalite |
 
-> v4'teki `rtamt` (STL) ve `torchattacks` (PGD) **çıkarıldı** — opsiyonele indi (§13). Daha az bağımlılık = daha az kurulum derdi = daha çok öğrenme.
+> v4'teki `rtamt` (STL) ve `torchattacks` (PGD) **çıkarıldı** — opsiyonele indi (§13). Daha az bağımlılık = daha düşük kurulum ve bakım riski.
 
 ---
 
@@ -304,14 +304,14 @@ avak/
 ## 9. Haftalık Plan (5 hafta) — her hafta bir kavram
 
 ### Hafta 1 — İskelet + AU-AIR + inference
-**Öğreneceğin:** Python paket yapısı (src layout, pyproject), Ultralytics API, drone telemetrisinin yapısı.
+**Haftanın kavramsal odağı:** Python paket yapısı (src layout, pyproject), Ultralytics API, drone telemetrisinin yapısı.
 - pyproject, src layout, pre-commit, CITATION.cff
 - AU-AIR loader (frame + telemetry + ground-truth)
 - Ultralytics wrapper + load-time hash check + basit CLI
 - **Acceptance:** `avak run --scene clip01.json` → ekranda bbox + track_id + telemetri.
 
 ### Hafta 2 — ODD kavramı + sınıf-bazlı monitor (★A)
-**Öğreneceğin:** ODD nedir (EASA bağlamında), pydantic ile şema doğrulama, runtime monitoring mantığı, RTA/safety-monitor kavramı.
+**Haftanın kavramsal odağı:** ODD nedir (EASA bağlamında), pydantic ile şema doğrulama, runtime monitoring mantığı, RTA/safety-monitor kavramı.
 - pydantic schemas + `ODD.yaml`, `MLMD.yaml`
 - `odd_monitor.py` (system + per-class + en yakın geçerli değer önerisi)
 - `lighting` denetimi: parlaklık/kontrast istatistiği (eşikler AU-AIR dağılımından türetilir — uydurma sayı yok)
@@ -319,20 +319,20 @@ avak/
 - **Acceptance:** Clip → `decision_log.jsonl`; yapay ODD-dışı telemetride HOLD + öneri logda.
 
 ### Hafta 3 — Doğrulama: monitör doğru mu? (★A doğrulama)
-**Öğreneceğin:** Bir izleyicinin kendi doğruluğunu ölçmek (precision/recall), ground-truth kıyaslama.
+**Haftanın kavramsal odağı:** Bir izleyicinin kendi doğruluğunu ölçmek (precision/recall), ground-truth kıyaslama.
 - ODD monitörünü AU-AIR ground-truth'una karşı ölç: yakaladığı ihlaller gerçek mi?
 - `test_assur_02.py`: monitör doğruluk metriği
 - `scripts/coverage_check.py` (AU-AIR vs ODD heatmap)
 - **Acceptance:** Monitör için precision/recall raporu üretilir; coverage heatmap çıkar.
 
 ### Hafta 4 — Assurance case + fault injection (★B + omurga)
-**Öğreneceğin:** GSN/safety-case nedir, kanıt zinciri, "argümanın sağlamlığı" kavramı.
+**Haftanın kavramsal odağı:** GSN/safety-case nedir, kanıt zinciri, "argümanın sağlamlığı" kavramı.
 - `assurance_case.yaml` + `assurance_case.py` → renkli GSN SVG
 - `test_fault_injection.py`: bir gereksinimi kasıtlı kır → doğru Goal kırmızıya dönüyor mu?
 - **Acceptance:** `avak assurance-case` SVG üretir; fault injection testinde kırık kanıt → ilgili Goal `UNSUPPORTED`. **Bu projenin kalbi.**
 
 ### Hafta 5 — Robustness + regression + doküman + demo
-**Öğreneceğin:** Görüntü-kalitesi robustness ölçümü, ML için regression testi, açık kaynak repo hijyeni.
+**Haftanın kavramsal odağı:** Görüntü-kalitesi robustness ölçümü, ML için regression testi, açık kaynak repo hijyeni.
 - `img_quality_probe.py` (ODD-sınırlı brightness/kontrast/gürültü) + `test_robust_01.py`
 - `regression/diff.py` (★C) + bilinen gerileme enjekte eden test
 - ★C gösterimi gerçek sürüm geçişiyle: yolov8n (baseline) vs yolo11n (candidate) — iki gerçek model, uydurma log yok
@@ -367,19 +367,21 @@ Bunları repo'ya `docs/limitations.md` olarak da koy — "yazar sınırların fa
 
 ---
 
-## 12. CV'de Nasıl Geçer
+## 12. Dış İletişim Özeti
 
-```
-AVAK: HAVADAN GÖRÜ İÇİN W-SHAPE ASSURANCE REFERANS UYGULAMASI            tarih
-• EASA W-shape döngüsünün açık kaynak yaşayan uygulamasını yayımladım; YOLO11 + AU-AIR
-  üzerine sınıf-bazlı ODD runtime monitor ve karar state machine'i entegre ettim.
-• Güvenlik argümanını (GSN assurance case) test kanıtından otomatik üreten ve fault-injection
-  ile sağlamlığını kanıtlayan bir üreteç geliştirdim — kanıt kırılınca argüman düğümü düşüyor.
-• ODD monitörünün doğruluğunu ground-truth'a karşı ölçtüm, sürümler arası compliance
-  regression diff ekledim; tüm zinciri izlenebilirlik matrisine ve CI'ya bağladım.
-```
+Projenin resmî tanıtımında kullanılacak üç cümlelik özet:
 
-Vurgu: **olgunluk** (doğruladım, sınırları biliyorum), feature sayısı değil.
+1. AVAK, EASA W-shape yaşam döngüsünün açık kaynak, çalıştırılabilir bir referans
+   uygulamasıdır; YOLO11 + AU-AIR üzerinde sınıf-bazlı ODD runtime monitörü ve karar
+   state machine'i entegre eder.
+2. Güvenlik argümanı (GSN assurance case) test kanıtından otomatik üretilir ve sağlamlığı
+   fault-injection ile kanıtlanır: bir kanıt kırıldığında ilgili argüman düğümü
+   "desteklenmiyor" durumuna düşer.
+3. ODD monitörünün doğruluğu ground-truth'a karşı ölçülür; model sürümleri arası compliance
+   regresyonu raporlanır; tüm zincir izlenebilirlik matrisine ve CI'ya bağlıdır.
+
+Vurgu her zaman **doğrulanmışlık** üzerinedir (ölçüldü, kanıtlandı, sınırları belgelendi) —
+özellik sayısı üzerine değil.
 
 ---
 
@@ -405,9 +407,9 @@ Bunlar projeyi büyütür — sadece çekirdek bitip sağlamsa ve zaman/istek va
 
 ---
 
-## 15. Claude Code Oturum Planı + Öğrenme Modu
+## 15. Geliştirme Oturum Planı ve Metodoloji
 
-**Her oturumda Claude Code'a kural:** (1) önce kavramı kısaca anlat ve *neden*ini söyle, (2) kodu küçük parçalar halinde yaz, (3) her parçada "bu ne yapıyor"u açıkla, (4) kullanıcı anlamadan ilerleme.
+**Her geliştirme oturumunun kuralı:** (1) önce kavram ve tasarım gerekçesi kısaca ortaya konur, (2) kod küçük ve incelenebilir parçalar hâlinde yazılır, (3) her parçanın işlevi açıklanır, (4) anlaşılmadan bir sonraki parçaya geçilmez.
 
 | Session | Hedef | Çıktı |
 |---------|-------|-------|
@@ -437,7 +439,7 @@ Bunlar projeyi büyütür — sadece çekirdek bitip sağlamsa ve zaman/istek va
 | Counterfactual | ayrı "katkı" | ODD monitörünün küçük özelliği |
 | Adversarial | ODD-kısıtlı PGD (bulanık) | temiz görüntü-kalitesi robustness |
 | Asıl vurgu | feature sayısı | **doğruluğu kanıtlamak (fault injection)** |
-| Öğrenme | yok | her haftaya kavram + "önce anlat" kuralı |
+| Metodoloji | tanımsız | kavram-önce geliştirme + haftalık kavramsal odak |
 | Dürüstlük | dağınık | `docs/limitations.md` + §11 |
 
 ## 17. v5 → v5.1 Değişiklik Özeti (2026-07)

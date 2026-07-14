@@ -19,7 +19,8 @@
 - [Özgün katkı](#özgün-katkı)
 - [Ne yapar? (somut akış)](#ne-yapar-somut-akış)
 - [Mimari](#mimari)
-- [Kapsam — bilerek küçük](#kapsam--bilerek-küçük)
+- [Kapsam — bilinçli olarak dar](#kapsam--bilinçli-olarak-dar)
+- [Hedefler (kabul ölçütleri)](#hedefler-kabul-ölçütleri)
 - [Teknoloji ve veri](#teknoloji-ve-veri)
 - [Proje durumu](#proje-durumu)
 - [Yol haritası](#yol-haritası)
@@ -125,10 +126,10 @@ Ek araçlar: ODD-sınırlı görüntü-kalitesi robustness ölçümü, sürümle
 
 ---
 
-## Kapsam — bilerek küçük
+## Kapsam — bilinçli olarak dar
 
-Proje **kasıtlı olarak dar** tutulur: "az ama derin ve doğru". Tek kişilik, ~5 haftalık,
-öğrenerek yapılan bir iş.
+Kapsam yönetimi projenin temel ilkesidir: az sayıda bileşen, derinlemesine ve **doğrulanmış**
+biçimde geliştirilir. Her bileşenin kabul ölçütü "çalışması" değil, doğruluğunun kanıtlanmasıdır.
 
 **Çekirdek (yapılır):** AU-AIR loader · inference wrapper · sınıf-bazlı ODD monitor ·
 invariant checker · decision logger · state machine (NORMAL/HOLD) · ODD-sınırlı görüntü-kalitesi
@@ -139,7 +140,24 @@ simülasyon (AirSim) · conformal prediction · EVADE/kaçınma · PGD adversari
 sentetik veri. Bunlar bilinçli olarak ertelendi; gerekçeler [`AVAK_proje_spec_v5.md`](AVAK_proje_spec_v5.md)
 Bölüm 13'te.
 
-> Scope disiplini bir özelliktir: küçük, doğru ve bitmiş > büyük, gösterişli ve yarım.
+> Kapsam disiplini bir tasarım kararıdır: dar tutulan çekirdek, her bileşenin fault-injection
+> ile doğrulanmasına imkân verir.
+
+---
+
+## Hedefler (kabul ölçütleri)
+
+Proje aşağıdaki ölçülebilir hedefler karşılandığında ilk sürümünü (v1.0) yayınlar:
+
+1. **ODD monitörü doğrulanmış:** AU-AIR ground-truth'una karşı precision/recall raporu üretilir;
+   `lighting` parametresi görüntüden ölçülür, eşikleri veri dağılımından türetilir.
+2. **Assurance case sağlam:** `avak assurance-case` GSN grafiğini üretir; fault-injection
+   testinde kasıtlı kırılan gereksinim, ilgili hedef düğümünü `UNSUPPORTED` durumuna düşürür.
+3. **Regresyon yakalanır:** `avak regression`, iki gerçek model sürümü (yolov8n → yolo11n)
+   arasındaki uyum farkını raporlar; enjekte edilen bilinen gerileme tespit edilir (exit ≠ 0).
+4. **Performans zarfı:** uçtan uca karar süresi medyan 50 ms altında kalır.
+5. **Sürekli entegrasyon:** tüm testler CI'da yeşildir; assurance case SVG'si CI artefaktı
+   olarak yayınlanır.
 
 ---
 
@@ -221,4 +239,4 @@ pip install -e ".[dev]"
 - **Lisans:** Apache-2.0 ([`LICENSE`](LICENSE))
 - **Atıf:** [`CITATION.cff`](CITATION.cff)
 
-Bu proje bir öğrenme + portföy çalışmasıdır; geri bildirim ve issue'lar memnuniyetle karşılanır.
+Geri bildirim, hata bildirimi ve katkı önerileri GitHub issue'ları üzerinden kabul edilir.
