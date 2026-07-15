@@ -11,6 +11,7 @@ import json
 import math
 import zipfile
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 import cv2
@@ -27,6 +28,7 @@ AUAIR_CLASSES = ["Human", "Car", "Truck", "Van", "Motorbike", "Bicycle", "Bus", 
 class Telemetry:
     """Bir karenin uçuş verisi — hepsi SI birimlerinde, temiz."""
 
+    ts: float                   # epoch saniyesi (state machine süre ölçümü için)
     altitude_agl_m: float       # metre (ham veri mm'di, /1000 yapıldı)
     ground_speed_m_s: float     # m/s (linear_x/y/z bileşenlerinin büyüklüğü)
     latitude: float
@@ -70,7 +72,19 @@ def _parse_box(raw: dict) -> GtBox:
 
 
 def _parse_frame(raw: dict) -> Frame:
+    t = raw["time"]
+    # AU-AIR 'time' alanı tuhaftır (ölçülerek doğrulandı): tarih/saat/sn
+    # alanları SEKANSIN BAŞLANGIÇ anıdır (sekans adıyla birebir aynı) ve tüm
+    # karelerde sabittir; 'ms' ise kayıt başından beri geçen MİLİSANİYEdir
+    # (ardışık kareler 200 ms arayla -> 5 fps). ts = başlangıç + ms/1000.
+    ts = (
+        datetime(int(t["year"]), int(t["month"]), int(t["day"]),
+                 int(t["hour"]), int(t["min"]), int(t["sec"]),
+                 tzinfo=timezone.utc).timestamp()
+        + float(t["ms"]) / 1000.0
+    )
     tel = Telemetry(
+        ts=ts,
         altitude_agl_m=raw["altitude"] / 1000.0,          # mm -> m  (KRİTİK dönüşüm)
         ground_speed_m_s=math.sqrt(
             raw["linear_x"] ** 2 + raw["linear_y"] ** 2 + raw["linear_z"] ** 2
@@ -114,6 +128,10 @@ class AuairLoader:
         with zipfile.ZipFile(annotations_zip) as az:
             data = json.loads(az.read("annotations.json"))
         self.frames: list[Frame] = [_parse_frame(a) for a in data["annotations"]]
+        # annotations.json zaman sıralı DEĞİL (ölçüldü: ardışık girdiler arası
+        # negatif ts deltaları). Replay gerçek uçuş akışı olmalı -> ts'e göre
+        # sırala. Sekans tarihleri ayrık olduğundan global sıralama yeterli.
+        self.frames.sort(key=lambda f: f.telemetry.ts)
 
     def __len__(self) -> int:
         return len(self.frames)
