@@ -1,16 +1,17 @@
 # AVAK ML Model Description (MLMD)
 # Şema: src/avak/schemas.py::MlmdSpec ile doğrulanır (bilinmeyen alan = hata).
 #
-# NOT: weights_hash şu an KONUŞLU modelin gerçek özeti (pretrained yolo11n.pt).
-# AU-AIR fine-tune tamamlanınca identifier + hash, eğitilmiş ağırlıkla
-# güncellenecek (bkz. scripts/train_model.py, runs/yolo11n_auair/).
+# Konuşlu model: AU-AIR üzerinde fine-tune edilmiş YOLO11n (2026-07-15).
+# Eğitim: scripts/train_model.py yolo11n — 30 epoch, seed 42, sekans-bazlı split.
+# Val (resmî): mAP50=0.186; val-örneklem P=0.56 R=0.19 (IoU 0.5, conf 0.25).
+# Pretrained kıyası (aynı protokol): P=0.26 R=0.21 — precision 2 kat, FP 1/4.
 
 mlmd_version: "1.0"
 
 model:
-  identifier: "yolo11n.pt"
-  source: "ultralytics 8.4.x"
-  weights_hash: "sha256:0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1"
+  identifier: "runs/detect/runs/yolo11n_auair/weights/best.pt"
+  source: "ultralytics 8.4.x fine-tune (AU-AIR, 30 epoch, seed 42)"
+  weights_hash: "sha256:03626920d163ddd1a6f6d40651da92efb71d9ffaa61b946ba09a06570fe1f223"
 
 input:
   shape: [1, 3, 640, 640]

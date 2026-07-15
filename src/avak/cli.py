@@ -30,7 +30,11 @@ def cmd_run(args: argparse.Namespace) -> int:
     mlmd = load_mlmd(args.mlmd)
 
     loader = AuairLoader()
-    pipe = DetectionPipeline(weights=args.weights)
+    # MLMD'de tanımlı (konuşlu) model kullanılıyorsa bütünlük doğrulaması yap;
+    # kullanıcı --weights ile farklı model verdiyse doğrulama atlanır (bilinçli).
+    expected = (mlmd.model.weights_hash
+                if args.weights == mlmd.model.identifier else None)
+    pipe = DetectionPipeline(weights=args.weights, expected_sha256=expected)
     checker = InvariantChecker(mlmd)
     monitor = OddMonitor(odd)
     sm = StateMachine(odd.operational_envelope)
@@ -71,7 +75,9 @@ def main() -> int:
     run.add_argument("--frames", type=int, default=50)
     run.add_argument("--start", type=int, default=0)
     run.add_argument("--out", default="decision_log.jsonl")
-    run.add_argument("--weights", default="yolo11n.pt")
+    run.add_argument("--weights",
+                     default="runs/detect/runs/yolo11n_auair/weights/best.pt",
+                     help="varsayılan: AU-AIR fine-tuned model (MLMD ile eşleşir)")
     run.add_argument("--odd", default="specs/ODD.yaml")
     run.add_argument("--mlmd", default="specs/MLMD.yaml")
     run.add_argument("--override-altitude", type=float, default=None,
