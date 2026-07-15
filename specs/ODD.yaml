@@ -1,32 +1,39 @@
 # AVAK Operational Design Domain (ODD) tanımı
 # Şema: src/avak/schemas.py::OddSpec ile doğrulanır (bilinmeyen alan = hata).
 #
-# NOT (taslak eşikler): altitude üst sınırı ve lighting eşikleri Session 4'te
-# AU-AIR'ın gerçek dağılımına göre (irtifa 2.8-30.6 m ölçüldü) kullanıcıyla
-# birlikte kesinleştirilecek. Buradaki değerler İSKELET doğrulaması içindir.
+# EŞİK TÜRETİMİ (uydurma sayı yok — EASA DM-04: veri ODD'yi kapsamalı):
+# - altitude_agl_m [5, 30]: AU-AIR gerçek dağılımı 2.8-30.6 m (p95=29.7).
+#   30 m üstü veriyle desteklenmediği için ODD İDDİASINA DAHİL DEĞİL.
+# - lighting: 480 karelik örneklemden ölçüldü (2026-07-15):
+#   brightness_mean gözlenen [99.6, 140.1] -> zarf+marj [95, 145]
+#   contrast_std   gözlenen [17.7, 82.8]  -> alt sınır 15 (üst sınırsız)
+# - ground_speed [0, 15]: gözlenen maks 4.5 m/s, tamamı kapsam içi.
+#
+# RUNTIME'DA ÖLÇÜLEMEYENLER (dürüstlük notu): weather ve viewing_angle_deg
+# operasyonel VARSAYIMDIR — AU-AIR'da hava durumu etiketi ve gimbal açısı yok;
+# monitor bunları DENETLEMEZ (bkz. docs/limitations.md).
 
-odd_version: "1.0"
+odd_version: "1.1"
 system: "AVAK aerial object detector"
 
 system_parameters:
-  altitude_agl_m:    {range: [5, 60]}     # TASLAK — Session 4'te veriye göre gözden geçirilecek
+  altitude_agl_m:    {range: [5, 30]}      # veri-destekli zarf (DM-04)
   ground_speed_m_s:  {range: [0, 15]}
-  lighting:                                # metadata varsayımı DEĞİL — görüntüden ölçülür (★A)
-    brightness_mean: {range: [60, 200]}    # TASLAK — eşik AU-AIR dağılımından türetilecek
-    contrast_std:    {range: [30, null]}   # TASLAK — üst sınır yok (null = sınırsız)
-  weather:           {enum: [clear, light_cloud]}
-  viewing_angle_deg: {range: [-90, -30]}
+  lighting:                                 # görüntüden ölçülür (★A)
+    brightness_mean: {range: [95, 145]}     # gözlenen zarf + marj
+    contrast_std:    {range: [15, null]}
+  weather:           {enum: [clear, light_cloud]}   # varsayım — denetlenmez
+  viewing_angle_deg: {range: [-90, -30]}            # varsayım — denetlenmez
 
-# Sınıf-bazlı ek kısıtlar (★A çekirdeği):
-# bir sınıf tespit edildiğinde HEM sistem-ODD HEM o sınıfın kısıtları sağlanmalı.
+# Sınıf-bazlı ek kısıtlar (★A çekirdeği). Üst sınırlar sistem zarfına (30 m) kırpıldı.
 class_parameters:
   Human:     {altitude_agl_m: {range: [5, 25]},  min_confidence: 0.60}
-  Car:       {altitude_agl_m: {range: [10, 60]}, min_confidence: 0.50}
-  Truck:     {altitude_agl_m: {range: [10, 60]}, min_confidence: 0.50}
-  Van:       {altitude_agl_m: {range: [10, 60]}, min_confidence: 0.50}
-  Bus:       {altitude_agl_m: {range: [10, 60]}, min_confidence: 0.50}
-  Trailer:   {altitude_agl_m: {range: [10, 60]}, min_confidence: 0.50}
-  Motorbike: {altitude_agl_m: {range: [10, 40]}, min_confidence: 0.55}
+  Car:       {altitude_agl_m: {range: [10, 30]}, min_confidence: 0.50}
+  Truck:     {altitude_agl_m: {range: [10, 30]}, min_confidence: 0.50}
+  Van:       {altitude_agl_m: {range: [10, 30]}, min_confidence: 0.50}
+  Bus:       {altitude_agl_m: {range: [10, 30]}, min_confidence: 0.50}
+  Trailer:   {altitude_agl_m: {range: [10, 30]}, min_confidence: 0.50}
+  Motorbike: {altitude_agl_m: {range: [10, 30]}, min_confidence: 0.55}
   Bicycle:   {altitude_agl_m: {range: [5, 30]},  min_confidence: 0.55}
 
 operational_envelope:
