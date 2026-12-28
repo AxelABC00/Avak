@@ -27,6 +27,7 @@ report.html
 
 # Çalışma çıktıları
 runs/
+/demo_out/
 *.jsonl
 !tests/**/*.jsonl          # test fixture'ları hariç tutma
 

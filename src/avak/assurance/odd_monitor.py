@@ -22,7 +22,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-import cv2
 import numpy as np
 
 from avak.inference.pipeline import Detection
@@ -40,6 +39,8 @@ class ImageStats:
 
 
 def compute_image_stats(frame_bgr: np.ndarray) -> ImageStats:
+    import cv2  # tembel: yalnız gerçek görüntü ölçülürken gerekir
+
     gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
     return ImageStats(float(gray.mean()), float(gray.std()))
 

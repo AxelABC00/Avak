@@ -80,7 +80,7 @@ Hiçbiri fork değil, hepsi dependency:
 | Detection + tracking | `ultralytics>=8.4,<9.0` | **YOLO11n** ana model (+ yolov8n yalnız ★C baseline'ı olarak), tek çağrı |
 | Veri | AU-AIR (Bozcani et al., 2020) | RGB + telemetri senkron |
 | Schema | `pydantic>=2.0` | YAML spec parse + validate |
-| Assurance case (★B) | `graphviz` | GSN grafiği render |
+| Assurance case (★B) | — | SVG doğrudan yazılır, ek paket yok |
 | Görüntü-kalitesi robustness | `opencv-python`, `numpy` | brightness/kontrast/gürültü (PGD YOK, bkz. §11) |
 | Test | `pytest`, `pytest-html` | Test + rapor |
 | Diff (★C) | `deepdiff` | Regression diff |
@@ -189,51 +189,30 @@ invariants:
 performance_envelope: {max_inference_latency_ms: 50, min_throughput_fps: 20}
 ```
 
-### 6.3 `specs/requirements.md`
-10-12 gereksinim. Örnek:
-```markdown
-REQ-FUNC-01   Hedef 15 m'de 200 ms içinde tespit edilmeli.
-REQ-ASSUR-01  Sistem-ODD ve class-ODD ihlalleri runtime izlenmeli. (★A)
-REQ-ASSUR-02  ODD monitörünün doğruluğu ground-truth'a karşı ölçülmeli. (★A doğrulama)
-REQ-ASSUR-03  Güvenlik argümanı test kanıtından otomatik üretilmeli; kanıt kırılınca Goal düşmeli. (★B)
-REQ-ROBUST-01 ODD-içi ±%20 parlaklıkta mAP düşüşü %10'u aşmamalı.
-REQ-CI-01     Yeni sürüm compliance metriklerinde regresyon yapmamalı. (★C)
-REQ-PERF-01   End-to-end karar 50 ms'yi geçmemeli (median).
-```
+### 6.3 `specs/requirements.yaml`
+Her gereksinim: metin, kabul ölçütleri (`metric op value`), en az örnek sayısı, ölçütteki sayının
+gerekçesi (`rationale`), kanıt dosyasının adı ve hash'i tutması gereken girdiler. Ölçüt yalnız burada
+durur; kanıt dosyası hüküm taşımaz.
 
-### 6.4 `specs/traceability.csv`
-```csv
-req_id,description,test_file,impl_files,evidence_node,status
-REQ-ASSUR-01,Per-class ODD monitoring,tests/test_assur_01.py,src/avak/assurance/odd_monitor.py,Sn-ODD,
-REQ-ASSUR-02,ODD monitor accuracy vs GT,tests/test_assur_02.py,src/avak/assurance/odd_monitor.py,Sn-ODD-ACC,
-REQ-ASSUR-03,Auto assurance case soundness,tests/test_assur_03.py,src/avak/assurance/assurance_case.py,Sn-CASE,
-REQ-ROBUST-01,ODD-bounded image quality robustness,tests/test_robust_01.py,src/avak/robustness/img_quality_probe.py,Sn-ROB,
-REQ-CI-01,Compliance regression diff,tests/test_regression_01.py,src/avak/regression/diff.py,Sn-REG,
-```
+### 6.4 İzlenebilirlik (hesaplanır, saklanmaz)
+Ayrı bir `traceability.csv` yoktur: elle tutulan bir `status` sütunu gerçek durumdan sessizce
+sapabilir. Gereksinim -> kod -> test -> kanıt -> düğüm tablosu ve **durumu**, her koşuda
+`avak assurance-case --json case.json` çıktısının `traceability` alanında hesaplanır.
 
 ### 6.5 `specs/assurance_case.yaml` (★B)
-GSN: Goal → Strategy → Solution (kanıt). `assurance_case.py` her Solution'ı `traceability.csv` status'una göre yeşil/kırmızı/gri boyar.
-```yaml
-gsn_version: "1.0"
-nodes:
-  - {id: G1, type: Goal, text: "AVAK tanımlı ODD içinde kabul edilebilir güvenli"}
-  - {id: S1, type: Strategy, text: "W-shape objektifleri üzerinden argüman"}
-  - {id: G2, type: Goal, text: "ODD tanımlı ve doğru izleniyor"}
-  - {id: G3, type: Goal, text: "Bozulma altında performans kabul edilebilir"}
-  - {id: Sn-ODD,     type: Solution, evidence: REQ-ASSUR-01}
-  - {id: Sn-ODD-ACC, type: Solution, evidence: REQ-ASSUR-02}
-  - {id: Sn-ROB,     type: Solution, evidence: REQ-ROBUST-01}
-edges:
-  - {from: G1, to: S1}
-  - {from: S1, to: G2}
-  - {from: S1, to: G3}
-  - {from: G2, to: Sn-ODD}
-  - {from: G2, to: Sn-ODD-ACC}
-  - {from: G3, to: Sn-ROB}
-```
+GSN: Goal → Strategy → Solution (kanıt) + Context. Kök dışındaki her düğüm `parent` alanıyla
+ebeveynini söyler; dosyada durum yazmaz. Her gereksinim tam olarak bir Solution'da kullanılır,
+aksi hâlde dosya reddedilir (gereksinim argümandan sessizce düşemez). Durumlar:
+
+| Durum | Ne zaman |
+|---|---|
+| `SUPPORTED` | kanıt güncel, örnek yeterli, bütün ölçütler tutuyor |
+| `UNSUPPORTED` | bir ölçüt tutmuyor, örnek az ya da kanıt dosyası bozuk |
+| `STALE` | ölçümden sonra girdi (ODD, MLMD, model, veri) ya da araç sürümü değişmiş; ebeveynde "desteklenmiyor" sayılır |
+| `UNDEVELOPED` | kanıt yok |
 
 ### 6.6 `specs/w_shape_mapping.md`
-EASA Concept Paper Issue 2'den en az 6 objective ↔ artefakt (DA-01, DM-04, LM-09, IS-03, ROB-01, DA-EXP/assurance argument).
+Yazılmadı. EASA hedef numaraları kaynağından doğrulanmadan eklenmeyecek.
 
 ---
 
@@ -245,7 +224,7 @@ EASA Concept Paper Issue 2'den en az 6 objective ↔ artefakt (DA-01, DM-04, LM-
 | `assurance/odd_monitor.py` | ★A | system + per-class ODD; `lighting` parametresini görüntü istatistiğinden ölçer (parlaklık/kontrast — basit OpenCV, DLR CEAS 2025 yöntemi); ihlalde en yakın geçerli değeri de önerir (eski counterfactual, artık alçakgönüllü bir özellik) |
 | `assurance/decision_logger.py` | — | Her step JSONL |
 | `assurance/invariant_checker.py` | — | MLMD invariant'ları |
-| `assurance/assurance_case.py` | ★B | GSN + traceability status → renkli SVG; çözülmemiş Goal varsa exit≠0 |
+| `assurance/assurance_case.py` | ★B | GSN + kanıt dosyaları → durum hesaplanır, SVG/JSON; çözülmemiş Goal varsa exit≠0 |
 | `decision/state_machine.py` | — | NORMAL / HOLD |
 | `robustness/img_quality_probe.py` | — | ODD-sınırlı brightness/kontrast/gürültü; mAP düşüşü tablosu (PGD YOK) |
 | `regression/diff.py` | ★C | İki JSONL diff; regresyonda exit≠0 |

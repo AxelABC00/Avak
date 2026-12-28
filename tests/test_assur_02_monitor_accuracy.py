@@ -19,6 +19,8 @@ from pathlib import Path
 import pytest
 
 from avak.assurance.odd_monitor import ImageStats, OddMonitor
+from avak.assurance.reference_checker import expected_states, expected_violations
+from avak.decision.state_machine import StateMachine
 from avak.inference.pipeline import Detection
 from avak.schemas import OddSpec
 
@@ -97,44 +99,6 @@ def test_nearest_valid_is_clamp(odd: OddSpec) -> None:
 
 # --- 2) Back-to-back oracle -------------------------------------------------
 
-def _oracle(
-    odd: OddSpec,
-    altitude: float,
-    speed: float,
-    stats: ImageStats,
-    detections: tuple[Detection, ...],
-) -> set[tuple[str, str, str | None]]:
-    """Monitörden BAĞIMSIZ, kasıtlı olarak düz yazılmış referans denetçi.
-
-    Monitörle aynı soyutlamaları kullanmaz (Bound.contains yok, clamp yok);
-    her kuralı açık aritmetikle denetler. Çıktı: {(level, parameter, cls)}.
-    """
-    out: set[tuple[str, str, str | None]] = set()
-    sp = odd.system_parameters
-
-    def outside(value: float, rng: tuple[float, float | None]) -> bool:
-        lo, hi = rng
-        return value < lo or (hi is not None and value > hi)
-
-    if outside(altitude, sp.altitude_agl_m.range):
-        out.add(("system", "altitude_agl_m", None))
-    if outside(speed, sp.ground_speed_m_s.range):
-        out.add(("system", "ground_speed_m_s", None))
-    if outside(stats.brightness_mean, sp.lighting.brightness_mean.range):
-        out.add(("system", "brightness_mean", None))
-    if outside(stats.contrast_std, sp.lighting.contrast_std.range):
-        out.add(("system", "contrast_std", None))
-    for d in detections:
-        cp = odd.class_parameters.get(d.cls_name)
-        if cp is None:
-            continue
-        if outside(altitude, cp.altitude_agl_m.range):
-            out.add(("class", "altitude_agl_m", d.cls_name))
-        if d.confidence < cp.min_confidence:
-            out.add(("class", "min_confidence", d.cls_name))
-    return out
-
-
 def _monitor_verdicts(
     odd: OddSpec, altitude: float, speed: float,
     stats: ImageStats, detections: tuple[Detection, ...],
@@ -155,9 +119,26 @@ def test_back_to_back_random_sweep(odd: OddSpec) -> None:
             _det(rng.choice(classes), conf=rng.uniform(0, 1))
             for _ in range(rng.randint(0, 4))
         )
-        assert _monitor_verdicts(odd, altitude, speed, stats, dets) == _oracle(
+        assert _monitor_verdicts(odd, altitude, speed, stats, dets) == expected_violations(
             odd, altitude, speed, stats, dets
         ), f"uyumsuzluk: alt={altitude} spd={speed} stats={stats} dets={dets}"
+
+
+def test_hold_timing_matches_reference(odd: OddSpec) -> None:
+    """Rastgele ihlal dizilerinde durum makinesi == geriye bakan referans."""
+    rng = random.Random(3)
+    limit = odd.operational_envelope.max_consecutive_seconds_outside_odd
+    seen: set[str] = set()
+    for _ in range(300):
+        ts = [0.0]
+        for _ in range(19):
+            ts.append(ts[-1] + rng.choice([0.1, 0.2, 0.4]))
+        violated = [rng.random() < 0.6 for _ in ts]
+        machine = StateMachine(odd.operational_envelope)
+        got = [str(machine.update(t, v)) for t, v in zip(ts, violated, strict=True)]
+        assert got == expected_states(ts, violated, limit)
+        seen.update(got)
+    assert seen == {"NORMAL", "HOLD"}
 
 
 @requires_data
@@ -181,7 +162,7 @@ def test_back_to_back_real_telemetry(odd: OddSpec) -> None:
             for b in f.boxes
         )
         got = _monitor_verdicts(odd, t.altitude_agl_m, t.ground_speed_m_s, OK_STATS, dets)
-        want = _oracle(odd, t.altitude_agl_m, t.ground_speed_m_s, OK_STATS, dets)
+        want = expected_violations(odd, t.altitude_agl_m, t.ground_speed_m_s, OK_STATS, dets)
         assert got == want, f"kare {f.image_name}: {got} != {want}"
         natural_violations += bool(got)
     loader.close()

@@ -1,7 +1,7 @@
 # AVAK Operational Design Domain (ODD) tanımı
 # Şema: src/avak/schemas.py::OddSpec ile doğrulanır (bilinmeyen alan = hata).
 #
-# EŞİK TÜRETİMİ (uydurma sayı yok — EASA DM-04: veri ODD'yi kapsamalı):
+# EŞİK TÜRETİMİ (uydurma sayı yok):
 # - altitude_agl_m [5, 30]: AU-AIR gerçek dağılımı 2.8-30.6 m (p95=29.7).
 #   30 m üstü veriyle desteklenmediği için ODD İDDİASINA DAHİL DEĞİL.
 # - lighting: 480 karelik örneklemden ölçüldü (2026-07-15):
@@ -17,7 +17,7 @@ odd_version: "1.1"
 system: "AVAK aerial object detector"
 
 system_parameters:
-  altitude_agl_m:    {range: [5, 30]}      # veri-destekli zarf (DM-04)
+  altitude_agl_m:    {range: [5, 30]}      # veri-destekli zarf
   ground_speed_m_s:  {range: [0, 15]}
   lighting:                                 # görüntüden ölçülür (★A)
     brightness_mean: {range: [95, 145]}     # gözlenen zarf + marj

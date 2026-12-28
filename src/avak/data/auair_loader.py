@@ -14,7 +14,6 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-import cv2
 import numpy as np
 
 # annotations.json'daki "categories" listesinin sırası = sınıf indeksi.
@@ -141,6 +140,8 @@ class AuairLoader:
 
     def read_image(self, frame: Frame | str) -> np.ndarray:
         """Bir karenin görüntüsünü zip'ten okuyup BGR numpy dizisi olarak döndürür."""
+        import cv2  # tembel: telemetri/etiket okumak OpenCV gerektirmez
+
         name = frame.image_name if isinstance(frame, Frame) else frame
         raw = self._imgs_zip.read(self._img_index[name])
         img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)

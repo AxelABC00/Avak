@@ -1,33 +1,37 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "avak"
 version = "0.0.1"
-description = "Aerial Vision Assurance Kit — EASA W-shape uyumlu açık kaynak güvence referans uygulaması"
+description = "Assurance case (GSN) computed from the recorded evidence of a drone object detector"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [{ name = "Alperen Berke Çetinkaya" }]
-keywords = ["assurance", "EASA", "ODD", "object-detection", "safety-case", "drone"]
+keywords = ["assurance-case", "GSN", "ODD", "object-detection", "safety-case", "drone"]
 
 dependencies = [
-    "ultralytics>=8.4,<9.0",
     "pydantic>=2.0",
     "pyyaml>=6.0",
-    "opencv-python>=4.8",
     "numpy>=1.24",
-    "graphviz>=0.20",
-    "deepdiff>=6.0",
+    "typing_extensions>=4.0",
 ]
 
 [project.optional-dependencies]
+inference = [
+    "ultralytics>=8.4,<9.0",
+    "opencv-python>=4.8",
+]
 dev = [
     "pytest>=8.0",
     "pytest-html>=4.0",
     "ruff>=0.5",
     "mypy>=1.10",
+    "types-PyYAML",
+    "opencv-python>=4.8",
 ]
 
 [project.scripts]
@@ -40,6 +44,7 @@ Repository = "https://github.com/AxelABC00/Avak"
 where = ["src"]
 
 [tool.ruff]
+extend-exclude = ["web"]  # Blender and image scripts of the demo page
 line-length = 100
 target-version = "py310"
 
