@@ -1,6 +1,9 @@
 # AVAK - Aerial Vision Assurance Kit
 
-<!-- web demo link -->
+[![3D replay: the drone above the roundabout, with the detector's boxes and the HOLD panel](docs/replay.jpg)](https://axelabc00.github.io/Avak/)
+
+**[Open the 3D replay](https://axelabc00.github.io/Avak/)**: seven recorded flights over a real roundabout, what the
+detector found, and the moment the monitor said HOLD. Runs in the browser.
 
 [Türkçe](README.tr.md)
 

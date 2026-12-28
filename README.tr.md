@@ -1,6 +1,9 @@
 # AVAK - Aerial Vision Assurance Kit
 
-<!-- web demo link -->
+[![3B canlandırma: dönel kavşağın üstünde drone, algılayıcının çerçeveleri ve BEKLE paneli](docs/replay.jpg)](https://axelabc00.github.io/Avak/?lang=tr)
+
+**[3B canlandırmayı aç](https://axelabc00.github.io/Avak/?lang=tr)**: gerçek bir dönel kavşakta kaydedilmiş yedi uçuş,
+algılayıcının bulduğu nesneler ve monitörün "bekle" dediği an. Tarayıcıda çalışır.
 
 [English](README.md)
 

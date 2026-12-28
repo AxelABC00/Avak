@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avak flight replay</title>
+<meta name="description" content="A real drone flight, what the detector saw, and the moment the safety monitor told it to stop.">
+<meta property="og:title" content="What the drone saw">
+<meta property="og:description" content="A recorded flight over a real roundabout, what the detector found, and the moment the monitor said HOLD.">
+<meta property="og:image" content="https://axelabc00.github.io/Avak/preview.jpg">
+<meta property="og:url" content="https://axelabc00.github.io/Avak/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317302f'/%3E%3Cpath d='M6 12V6h6M20 6h6v6M26 20v6h-6M12 26H6v-6' fill='none' stroke='%23ffc329' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23f4f6f1'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="3D replay of a drone flight over a roundabout"></canvas>
+<div id="frame" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<div id="wait"><p></p></div>
+<header>
+  <h1 data-t="title"></h1>
+  <p data-t="lead"></p>
+</header>
+<nav>
+  <button type="button" id="view"></button>
+  <button type="button" id="lang"></button>
+</nav>
+
+<ul class="key">
+    <li><i class="seen"></i><span data-t="kSeen"></span></li>
+  <li><i class="weak"></i><span data-t="kWeak"></span></li>
+  <li><i class="none"></i><span data-t="kNone"></span></li>
+</ul>
+
+<section class="dock">
+  <div class="verdict" id="verdict"><strong id="state"></strong><p id="why"></p></div>
+  <dl>
+    <div><dt data-t="alt"></dt><dd id="alt"></dd></div>
+    <div><dt data-t="speed"></dt><dd id="speed"></dd></div>
+    <div><dt data-t="found"></dt><dd id="found"></dd></div>
+  </dl>
+  <div class="tape">
+    <button type="button" id="play"></button>
+    <div class="track"><canvas id="bars" aria-hidden="true"></canvas><input id="seek" type="range" min="0" value="0" step="1"></div>
+    <label><span data-t="flight"></span> <select id="flight"></select></label>
+  </div>
+  <details><summary data-t="aboutT"></summary><div><p data-t="about1"></p><p data-t="about2"></p><p><a href="https://github.com/AxelABC00/Avak" data-t="source"></a></p></div></details>
+</section>
+<script type="module" src="replay.js"></script>
+</body>
+</html>
