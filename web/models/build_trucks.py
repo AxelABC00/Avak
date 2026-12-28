@@ -65,7 +65,8 @@ class Shell:
     AX = {'x': (Vector((1, 0, 0)), 1, 2), 'y': (Vector((0, 1, 0)), 0, 2), 'z': (Vector((0, 0, 1)), 0, 1)}
 
     def __init__(self, profile, hw, r=0.08, cols=(0, .5, .8, 1), rseg=3, seg=3, zcut=()):
-        P = rpoly(profile, seg)
+        # a corner tighter than the edge radius would fold over when the rim moves inwards
+        P = rpoly([(p[0], p[1], max(p[2], r * 1.08), *p[3:]) if p[2] > 0 else p for p in profile], seg)
         if area(P) < 0:
             P.reverse()
         n = len(P)
@@ -97,7 +98,7 @@ class Shell:
             geom.update(f.verts)
         bmesh.ops.bisect_plane(self.bm, geom=list(geom), dist=1e-5, plane_co=co, plane_no=no)
 
-    def clip(self, axis, poly, lim=0.5, where=None):
+    def clip(self, axis, poly, lim=0.5):
         """Cut a convex polygon into the faces that look along axis ('+x','-x','+y',...)."""
         sg = 1 if axis[0] == '+' else -1
         d, u, v = self.AX[axis[1]]
@@ -107,7 +108,7 @@ class Shell:
         L = self.lay
         self.bm.normal_update()            # faces made by earlier cuts and insets have stale normals
         for f in self.bm.faces:
-            f[L] = int(f.normal.dot(d) * sg > lim and (where is None or where(f.calc_center_median())))
+            f[L] = int(f.normal.dot(d) * sg > lim and f.calc_center_median().dot(d) * sg > 0)
         for a, b in zip(poly, poly[1:] + poly[:1]):
             t = b - a
             if t.length < 1e-6:
@@ -121,12 +122,26 @@ class Shell:
                     f[L] = 0
         return [f for f in self.bm.faces if f[L]]
 
+    def tidy(self, edges, verts):
+        """Merge the flat slivers left by the cuts; keep the zcut bands and the bow columns."""
+        self.bm.normal_update()
+        for e in edges:
+            a, b = e.verts[0].co, e.verts[1].co
+            sd = any(abs(f.normal.x) > .3 for f in e.link_faces)
+            fr = any(abs(f.normal.x) < .3 and abs(f.normal.y) > .15 for f in e.link_faces)
+            e.seam = (sd and any(abs(a.z - z) < 1e-4 and abs(b.z - z) < 1e-4 for z in self.zcut)) or \
+                     (fr and any(abs(abs(a.x) - x) < 1e-4 and abs(abs(b.x) - x) < 1e-4 for x in self.xcut if x > 0))
+        bmesh.ops.dissolve_limit(self.bm, angle_limit=radians(.4), verts=verts, edges=edges, delimit={'MATERIAL', 'SEAM'})
+
     def panel(self, axis, poly, mat='glass', frame=0.03, depth=0.012, ring='trim', **k):
         fs = self.clip(axis, poly, **k)
         if not fs:
             print('EMPTY PANEL', axis, poly[0])
             return []
-        if frame:
+        if frame:                          # one clean region first: the inset moves only its border
+            inner = {e for f in fs for e in f.edges if all(q[self.lay] for q in e.link_faces)}
+            self.tidy(list(inner), list({v for e in inner for v in e.verts}))
+            fs = [f for f in self.bm.faces if f[self.lay]]
             r = bmesh.ops.inset_region(self.bm, faces=fs, thickness=frame, depth=-depth,
                                        use_even_offset=True, use_boundary=True)
             for f in r['faces']:
@@ -171,14 +186,8 @@ class Shell:
         bm = self.bm
         for z in self.zcut:                # bands that let the flat faces follow deform()
             self._bisect([f for f in bm.faces if abs(f.normal.x) > .3], Vector((0, 0, z)), Vector((0, 0, 1)))
-        bm.normal_update()                 # drop the slivers left by the cuts, keep the bands and the bow columns
-        for e in bm.edges:
-            a, b = e.verts[0].co, e.verts[1].co
-            sd = any(abs(f.normal.x) > .3 for f in e.link_faces)
-            fr = any(abs(f.normal.x) < .3 and abs(f.normal.y) > .15 for f in e.link_faces)
-            e.seam = (sd and any(abs(a.z - z) < 1e-4 and abs(b.z - z) < 1e-4 for z in self.zcut)) or \
-                     (fr and any(abs(abs(a.x) - x) < 1e-4 and abs(abs(b.x) - x) < 1e-4 for x in self.xcut if x > 0))
-        bmesh.ops.dissolve_limit(bm, angle_limit=radians(.4), verts=bm.verts[:], edges=bm.edges[:], delimit={'MATERIAL', 'SEAM'})
+        self.tidy(bm.edges[:], bm.verts[:])
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])      # while still flat
         if deform:
             for v in bm.verts:
                 v.co = deform(v.co.copy())
@@ -354,12 +363,14 @@ def build_truck():
         return p
     S.into(mb, dfm)
     arch_liner(mb, HW - .01, yf, R + .03, R + .10, .42, .45, lip=.05, dfm=dfm)
+    for s in (-1, 1):
+        mb.box((s * (HW + .004), back + .64, 1.26), (.025, .19, .045), 'trim')
     # roof deflector
     D = Shell([(F - .90, 2.30, .02), (F - 1.02, 2.74, .1), (back + .30, 3.24, .3), (back + .02, 3.27, .05), (back + .02, 2.30, .02)], .98, r=.10, cols=(0, .5, .85, 1))
     D.into(mb, lambda p: Vector((p.x * (1 - .05 * max(0, p.z - 2.6)), p.y - .16 * (abs(p.x) / .98) ** 3 * sstep(back, F - 1, p.y), p.z)))
     mirror_arm(mb, 1.10, F - .28, 2.0, h=.46, w=.18, arm=.04)
     for s in (-1, 1):
-        mb.box((s * .42, F - .02, 1.43), (.62, .02, .022), 'trim', M=Matrix.Rotation(s * .06, 4, 'Y'))
+        mb.box((s * .42, F - .068, 1.43), (.62, .02, .022), 'trim', M=Matrix.Rotation(-s * .09, 4, 'Z') @ Matrix.Rotation(s * .06, 4, 'Y'))
         mb.box((s * 1.0, back + .28, .50), (.24, .36, .05), 'trim', bevel=.012)
     # cargo body
     y0, y1, z0, z1, hw = -F + .05, back - .12, 1.02, 3.385, 1.235
@@ -418,8 +429,8 @@ def build_semi():
     F, HW, R = 8.2, 1.245, .51
     yf, yd = F - 1.42, F - 1.42 - 3.75
     back = F - 2.28
-    S = Shell([(F - .08, .32, .06), (F, .55, .12), (F, 1.30, .25), (F - .07, 1.78, .12), (F - .40, 2.86, .15), (F - .66, 3.16, .3),
-               (back + .1, 3.60, .15), (back, 3.55, .05), (back, .70, .05)], HW, r=.10, cols=(0, .35, .65, .85, 1), zcut=(1.8, 2.3, 2.9))
+    S = Shell([(F - .08, .32, .06), (F, .55, .12), (F, 1.30, .25), (F - .07, 1.78, .12), (F - .40, 2.86, .15), (F - .66, 3.16, .3, 4),
+               (back + .1, 3.60, .15), (back, 3.55, .05), (back, .70, .05)], HW, r=.10, cols=(0, .5, .85, 1), seg=2, zcut=(1.8, 2.4))
     S.arch(yf, R + .03, R + .11)
     S.panel('+y', rpoly([(-1.19, 1.68, .06), (1.19, 1.68, .06), (1.19, 1.85, .02), (-1.19, 1.85, .02)]), 'trim', frame=0)
     S.panel('+y', rpoly([(-1.19, 1.84, .06), (1.19, 1.84, .06), (1.13, 2.80, .12), (-1.13, 2.80, .12)]), frame=.04)
@@ -448,8 +459,10 @@ def build_semi():
         return p
     S.into(mb, dfm)
     arch_liner(mb, HW - .01, yf, R + .03, R + .11, .45, .50, lip=.05, dfm=dfm)
+    for s in (-1, 1):
+        mb.box((s * (HW + .004), back + 1.06, 1.60), (.025, .20, .045), 'trim')
     # roof deflector and side fairings
-    D = Shell([(F - 1.00, 2.95, .02), (F - 1.10, 3.38, .1), (back + .45, 3.90, .3), (back - .02, 3.95, .05), (back - .02, 2.95, .02)], 1.12, r=.14, cols=(0, .5, .85, 1))
+    D = Shell([(F - 1.00, 2.95, .02), (F - 1.10, 3.38, .1), (back + .45, 3.90, .3), (back - .02, 3.95, .05), (back - .02, 2.95, .02)], 1.12, r=.14, cols=(0, .5, .85, 1), rseg=3, seg=2)
     D.into(mb, lambda p: Vector((p.x * (1 - .06 * max(0, p.z - 3.0)), p.y - .22 * (abs(p.x) / 1.12) ** 3 * sstep(back, F - 1.1, p.y), p.z)))
     mk = mb.mark()
     mb.box((HW - .075, back - .12, 2.28), (.04, .36, 2.75), 'paint', bevel=.015, M=Matrix.Rotation(-.034, 4, 'Y'))
@@ -461,13 +474,13 @@ def build_semi():
     visor(mb, 1.10, F - .42, 2.97, .22, HW)
     mirror_arm(mb, 1.18, F - .26, 2.35, h=.62, w=.2, arm=.02)
     for s in (-1, 1):
-        mb.box((s * .45, F - .02, 1.80), (.75, .02, .024), 'trim', M=Matrix.Rotation(s * .06, 4, 'Y'))
+        mb.box((s * .45, F - .088, 1.80), (.75, .02, .024), 'trim', M=Matrix.Rotation(-s * .09, 4, 'Z') @ Matrix.Rotation(s * .06, 4, 'Y'))
         mb.box((s * .42, (yf + yd) / 2 - .3, .86), (.10, 5.6, .26), 'trim')
-        mb.cyl((s * .72, yd + .95, .62), (s * .72, back - .1, .62), .27, 'rim', 14, bevel=.03)
+        mb.cyl((s * .72, yd + .95, .62), (s * .72, back - .1, .62), .27, 'rim', 12)
     mb.box((0, back - .55, 1.04), (1.5, .8, .04), 'rim')                                      # catwalk
     mb.box((0, yd + .5, 1.06), (.9, .95, .08), 'trim', bevel=.02)                             # fifth wheel
     for k, x in enumerate((-.12, 0, .12)):                                                    # air lines
-        mb.tube([(x, back - .02, 1.7), (x * 1.5, back - .22, 1.38), (x * 1.2, back - .46, 1.7)], .016, 'light_rear' if k == 1 else 'trim', 5)
+        mb.tube([(x, back - .02, 1.7), (x * 1.5, back - .22, 1.38), (x * 1.2, back - .46, 1.7)], .016, 'light_rear' if k == 1 else 'trim', 4)
     mk = mb.mark()
     a = [(yd + (R + .09) * cos(q), R + (R + .09) * sin(q)) for q in [radians(10 + 160 * k / 10) for k in range(11)]]
     mb.grid([[(x, p, q) for p, q in a] for x in (1.24, .60)], 'trim', ref=(.9, yd, R))
@@ -477,13 +490,13 @@ def build_semi():
     # trailer
     y0, y1, z0, z1, hw = -F + .05, F - 2.8, 1.12, 3.965, 1.265
     yc, ly = (y0 + y1) / 2, y1 - y0
-    mb.box((0, yc, (z0 + z1) / 2 + .02), (2 * hw - .07, ly - .02, z1 - z0 - .10), 'paint', bevel=.02)
-    n = 44                                                 # curtains: soft folds, straps
+    mb.box((0, yc, (z0 + z1) / 2 + .02), (2 * hw - .14, ly - .02, z1 - z0 - .10), 'paint', bevel=.02)
+    n = 36                                                 # curtains: soft folds, straps
     ys = [y0 + .12 + (ly - .24) * k / n for k in range(n + 1)]
     mk = mb.mark()
     zz = (z0 + .04, z0 + .22, (z0 + z1) / 2, z1 - .20, z1 - .10)
-    amp = (.014, .018, .016, .008, 0)
-    mb.grid([[(hw - .018 + a * sin(2 * pi * k / 4 + .7 * sin(k * 1.7)), y, z) for k, y in enumerate(ys)] for z, a in zip(zz, amp)], 'paint', ref=(0, yc, 2.5))
+    amp = (.020, .028, .026, .012, 0)
+    mb.grid([[(hw - .032 + a * sin(2 * pi * k / 4 + .7 * sin(k * 1.7)), y, z) for k, y in enumerate(ys)] for z, a in zip(zz, amp)], 'paint', ref=(0, yc, 2.5))
     for k in range(22):
         y = y0 + .45 + (ly - .9) * k / 21
         mb.add([(hw + .012, y + a, z) for a, z in ((-.022, z0 - .02), (.022, z0 - .02), (.022, z0 + .30), (-.022, z0 + .30))], [(0, 1, 2, 3)], 'trim', ref=(0, y, z0))
@@ -527,11 +540,11 @@ def build_semi():
     tail_lamps(mb, y0 + .06, .84, .95, w=.44, h=.15)
     mb.box((0, y0 + .02, .84), (.52, .012, .12), 'light_front')
     finish(mb)
-    d, o = wheel('wheel_steer', R, .32, .30)
+    d, o = wheel('wheel_steer', R, .32, .30, seg=16)
     axle([('f', HW - .19, yf, R)], d, o)
-    d, o = wheel('wheel_dual', R, .28, .30, 'dual')
+    d, o = wheel('wheel_dual', R, .28, .30, 'dual', seg=16)
     axle([('d', 1.09, yd, R)], d, o)
-    d, o = wheel('wheel_trailer', R, .37, .30, 'steer', seg=16)
+    d, o = wheel('wheel_trailer', R, .37, .30, 'steer', seg=14)
     axle([('t%d' % (i + 1), 1.05, y, R) for i, y in enumerate(ax)], d, o)
 
 
@@ -596,7 +609,7 @@ def build_van():
     mb.box((0, -F + .02, .44), (1.5, .10, .07), 'trim', bevel=.02)
     mb.box((.0, -F - .004, .95), (.52, .012, .11), 'light_front')
     for s in (-1, 1):
-        mb.box((s * .40, F - .96, 1.325), (.60, .022, .02), 'trim', M=Matrix.Rotation(s * .05, 4, 'Z'))
+        mb.box((s * .40, F - .96, 1.325), (.60, .022, .02), 'trim', M=Matrix.Rotation(-s * .12, 4, 'Z'))
     finish(mb)
     d, o = wheel('wheel_van', R, .23, .225, 'van', seg=22)
     axle([('f', HW - .145, yf, R), ('r', HW - .145, yr, R)], d, o)
@@ -672,7 +685,7 @@ def build_bus():
     mb.box((1.34, F - .058, 2.30), (.15, .008, .34), 'glass')
     mb.mirror(mk)
     for s in (-1, 1):
-        mb.box((s * .5, F + .012, 1.06), (.85, .02, .024), 'trim', M=Matrix.Rotation(s * .08, 4, 'Y'))
+        mb.box((s * .5, F - .035, 1.06), (.85, .02, .024), 'trim', M=Matrix.Rotation(-s * .09, 4, 'Z') @ Matrix.Rotation(s * .08, 4, 'Y'))
     mb.box((0, 0, .36), (2.2, 11.4, .06), 'trim')
     mb.box((0, -F - .004, .48), (.52, .012, .11), 'light_front')
     finish(mb)
