@@ -9,7 +9,7 @@ const TEXT = {
     go: 'NORMAL', stop: 'HOLD', fine: 'Every limit is met.', brief: 'Not long enough to stop.', stay: 'Stopped earlier. HOLD stays on until the end.',
     high: (v, m) => `Height is ${v} m. The limit is ${m} m.`, low: (v, m) => `Height is ${v} m. At least ${m} m is needed.`,
     sure: (c, v, m) => `The detector is only ${v}% sure about a ${c}. It needs ${m}%.`, other_: (n, v) => `${n} is ${v}, outside the limits.`,
-    cls: ['person', 'car', 'truck', 'van', 'motorbike', 'bicycle', 'bus', 'trailer'], seek: 'Position in the flight', load: 'Loading the scene', fail: 'This browser cannot show 3D graphics (WebGL 2). The results are also in the repository README.',
+    cls: ['person', 'car', 'truck', 'van', 'motorbike', 'bicycle', 'bus', 'trailer'], seek: 'Position in the flight', load: 'Loading the scene', fail: 'This browser cannot show 3D graphics (WebGL 2). The results are also in the repository README.', broken: 'A part of the scene did not load. Reload the page to try again.',
     names: ['Quiet traffic', 'Truck joins', 'Pedestrian nearby', 'Drone moving', 'Above the height limit', 'Two trucks', 'From 30 metres'],
     aboutT: 'About the data', source: 'Code, limits and the full safety case on GitHub',
     about1: 'Height, speed and detector results come from recorded flights of the public AU-AIR dataset. Vehicle positions are approximate. Playback is at half speed.',
@@ -22,7 +22,7 @@ const TEXT = {
     go: 'NORMAL', stop: 'BEKLE', fine: 'Bütün sınırlar sağlanıyor.', brief: 'Durmak için henüz kısa.', stay: 'Daha önce durdu. BEKLE kaydın sonuna kadar sürer.',
     high: (v, m) => `Yükseklik ${v} m. Sınır ${m} m.`, low: (v, m) => `Yükseklik ${v} m. En az ${m} m olmalı.`,
     sure: (c, v, m) => `Algılayıcı gördüğü nesnenin ${c} olduğundan yalnız %${v} emin. En az %${m} gerekiyor.`, other_: (n, v) => `${n} değeri ${v}, sınırların dışında.`,
-    cls: ['insan', 'otomobil', 'kamyon', 'minibüs', 'motosiklet', 'bisiklet', 'otobüs', 'treyler'], seek: 'Uçuştaki konum', load: 'Sahne yükleniyor', fail: 'Bu tarayıcı 3B görüntü (WebGL 2) gösteremiyor. Sonuçlar depodaki README dosyasında da var.',
+    cls: ['insan', 'otomobil', 'kamyon', 'minibüs', 'motosiklet', 'bisiklet', 'otobüs', 'treyler'], seek: 'Uçuştaki konum', load: 'Sahne yükleniyor', fail: 'Bu tarayıcı 3B görüntü (WebGL 2) gösteremiyor. Sonuçlar depodaki README dosyasında da var.', broken: 'Sahnenin bir parçası yüklenemedi. Sayfayı yenileyip yeniden dene.',
     names: ['Sakin trafik', 'Kamyon giriyor', 'Yakında yaya var', 'Drone hareketli', 'Yükseklik sınırının üstü', 'İki kamyon', '30 metreden'],
     aboutT: 'Veri hakkında', source: 'Kod, sınırlar ve güvence belgesinin tamamı GitHub’da',
     about1: 'Yükseklik, hız ve algılayıcı sonuçları, herkese açık AU-AIR veri kümesindeki uçuş kayıtlarından geliyor. Araçların konumu yaklaşıktır. Oynatma yarı hızda.',
@@ -201,4 +201,4 @@ async function start() {
   draw(0); $('wait').remove(); document.body.dataset.ready = '1'; requestAnimationFrame((q) => { last = q; loop(q); });
 }
 names_static(); function names_static() { document.documentElement.lang = lang; for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx(e.dataset.t); }
-start().catch((e) => { console.error(e); const w = $('wait'); if (w) { w.className = 'fail'; w.firstElementChild.textContent = tx('fail'); } });
+start().catch((e) => { console.error(e); const w = $('wait'); if (w) { w.className = 'fail'; w.firstElementChild.textContent = tx(document.createElement('canvas').getContext('webgl2') ? 'broken' : 'fail'); } });
