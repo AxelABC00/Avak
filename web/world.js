@@ -242,7 +242,7 @@ function building(scene, concrete) {
 
 /* ---------- all together ---------- */
 export async function buildWorld(scene, renderer) {
-  const [{ material, layout }, sky, env] = await Promise.all([groundMaterial(), load('env/sky.webp'), new T.HDRLoader().loadAsync('env/sky_512.hdr')]);
+  const [{ material, layout }, sky, env] = await Promise.all([groundMaterial(), load('sky/sky.webp'), new T.HDRLoader().loadAsync('sky/sky_512.hdr')]);
   sky.mapping = env.mapping = T.EquirectangularReflectionMapping; sky.colorSpace = T.SRGBColorSpace;
   // The sun is a light of its own below, so it is cut out of the sky light. Otherwise it would shine twice, once without shadows.
   const px = env.image.data, half = env.type === T.HalfFloatType, cap = half ? T.DataUtils.toHalfFloat(6) : 6;
