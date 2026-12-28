@@ -92,10 +92,10 @@ class Shell:
         self.hw, self.zcut, self.xcut = hw, zcut, [x for x, d in xs if d == 0]
 
     def _bisect(self, fs, co, no):
-        geom = set(fs)
+        geom = dict.fromkeys(fs)           # ordered, so that every rebuild gives the same file
         for f in fs:
-            geom.update(f.edges)
-            geom.update(f.verts)
+            geom.update(dict.fromkeys(f.edges))
+            geom.update(dict.fromkeys(f.verts))
         bmesh.ops.bisect_plane(self.bm, geom=list(geom), dist=1e-5, plane_co=co, plane_no=no)
 
     def clip(self, axis, poly, lim=0.5):
@@ -139,8 +139,8 @@ class Shell:
             print('EMPTY PANEL', axis, poly[0])
             return []
         if frame:                          # one clean region first: the inset moves only its border
-            inner = {e for f in fs for e in f.edges if all(q[self.lay] for q in e.link_faces)}
-            self.tidy(list(inner), list({v for e in inner for v in e.verts}))
+            inner = dict.fromkeys(e for f in fs for e in f.edges if all(q[self.lay] for q in e.link_faces))
+            self.tidy(list(inner), list(dict.fromkeys(v for e in inner for v in e.verts)))
             fs = [f for f in self.bm.faces if f[self.lay]]
             r = bmesh.ops.inset_region(self.bm, faces=fs, thickness=frame, depth=-depth,
                                        use_even_offset=True, use_boundary=True)
@@ -323,6 +323,7 @@ def cargo_doors(mb, y, z0, z1, hw):
 
 def finish(mb, name='body', sharp=38):
     ob = mb.build(name, sharp=sharp)
+    bpy.data.materials['trim'].use_backface_culling = False      # thin mudguards and seals: seen from both sides
     m = ob.modifiers.new('wn', 'WEIGHTED_NORMAL')
     m.keep_sharp = True
     m.weight = 50
