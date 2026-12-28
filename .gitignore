@@ -31,8 +31,9 @@ runs/
 *.jsonl
 !tests/**/*.jsonl          # test fixture'ları hariç tutma
 
-# Claude Code yerel ayarları (kişiye özel)
-.claude/settings.local.json
+# Yerel çalışma dosyaları
+/CLAUDE.md
+/.claude/
 
 # OS / editor
 .DS_Store
