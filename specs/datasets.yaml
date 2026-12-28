@@ -1,0 +1,16 @@
+# Data the evidence must have been measured on. Schema: src/avak/schemas.py::DatasetsSpec.
+# Check a file with: shasum -a 256 <path>. Licence of the demo data: demo/NOTICE.md.
+
+summary: "Evaluation data: 1,000 AU-AIR frames from 8 flights, recorded detections"
+
+datasets:
+  recording:
+    description: >-
+      Decision log of yolo11n on 5 windows of 25 frames from each AU-AIR flight
+      (scripts/record_demo.py; Apple M1 Pro, MPS, ultralytics 8.4.264, torch 2.16.0)
+    path: demo/recording.jsonl.gz
+    sha256: 8856a17d860b2acab35a64089ccd16bfceb48c3fd64d153e4f25d87e4607bddf
+  ground_truth:
+    description: "AU-AIR hand labels for the same 1,000 frames"
+    path: demo/ground_truth.jsonl.gz
+    sha256: e3b5d1f64cca15ac80d1dbf6c3a6929497ce861b248e155774ec55b667de2e67

@@ -3,7 +3,9 @@
 Üç sorumluluk:
 1. YOLO çıktısını projenin temiz iç modeline (`Detection`) çevirmek —
    Ultralytics API'sine bağımlılık yalnızca bu dosyada yaşar.
-2. COCO sınıflarını AU-AIR sınıf diline eşlemek (★A doğrulaması için şart).
+2. Model sınıflarını AU-AIR sınıf diline eşlemek (★A doğrulaması için şart).
+   Eşleme sınıf ADIYLA yapılır, indeksle değil: AU-AIR'da eğitilmiş modelde
+   1=Car iken COCO'da 1=bicycle'dır; indeksle eşlemek sınıfları sessizce karıştırır.
 3. Load-time bütünlük: ağırlık dosyasının SHA-256'sını doğrulamak.
 
 Bilinçli sınır: COCO'da "Van" ve "Trailer" sınıfı YOKTUR — hazır model bu iki
@@ -19,19 +21,36 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from ultralytics import YOLO
 
-# COCO sınıf indeksi -> AU-AIR sınıf adı. Yalnızca eşleşebilen sınıflar;
+from avak.data.auair_loader import AUAIR_CLASSES
+
+# COCO sınıf adı -> AU-AIR sınıf adı. Yalnızca eşleşebilen sınıflar;
 # listede olmayan tüm COCO tespitleri (kuş, uçak, ...) elenir (MLMD INV-01 ruhu).
-COCO_TO_AUAIR: dict[int, str] = {
-    0: "Human",      # person
-    1: "Bicycle",    # bicycle
-    2: "Car",        # car
-    3: "Motorbike",  # motorcycle
-    5: "Bus",        # bus
-    7: "Truck",      # truck
+COCO_TO_AUAIR: dict[str, str] = {
+    "person": "Human",
+    "bicycle": "Bicycle",
+    "car": "Car",
+    "motorcycle": "Motorbike",
+    "bus": "Bus",
+    "truck": "Truck",
     # "Van" ve "Trailer" -> COCO'da karşılığı yok (bkz. modül docstring'i)
 }
+
+
+def to_auair_class(model_class_name: str) -> str | None:
+    """Modelin sınıf adını AU-AIR diline çevirir; karşılığı yoksa None (elenir)."""
+    if model_class_name in AUAIR_CLASSES:      # AU-AIR'da eğitilmiş model
+        return model_class_name
+    return COCO_TO_AUAIR.get(model_class_name)
+
+
+def pick_device() -> str:
+    """Eldeki en hızlı torch cihazı: CUDA, Apple MPS, yoksa CPU."""
+    import torch
+
+    if torch.cuda.is_available():
+        return "cuda:0"
+    return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
 class IntegrityError(RuntimeError):
@@ -68,6 +87,20 @@ def sha256_file(path: str | Path) -> str:
     return h.hexdigest()
 
 
+def verify_weights(path: str | Path, expected_sha256: str) -> None:
+    """Dosya yoksa ya da parmak izi beklenenle aynı değilse IntegrityError."""
+    path = Path(path)
+    # Dosya var olmak ZORUNDA — "indirilecek" diye kontrolü atlamak sessiz bir
+    # güvenlik deliği olur.
+    if not path.exists():
+        raise IntegrityError(f"ağırlık dosyası bulunamadı: {path}")
+    actual = sha256_file(path)
+    if actual != expected_sha256.removeprefix("sha256:"):
+        raise IntegrityError(
+            f"ağırlık hash uyuşmazlığı: beklenen {expected_sha256}, bulunan {actual}"
+        )
+
+
 class DetectionPipeline:
     """YOLO'yu yükler, bütünlüğünü doğrular, kareleri temiz modele çevirir."""
 
@@ -76,22 +109,19 @@ class DetectionPipeline:
         weights: str | Path = "yolo11n.pt",
         expected_sha256: str | None = None,
         min_confidence: float = 0.25,     # MLMD INV-02 varsayılanı
-        device: str | int = 0,
+        device: str | None = None,        # None -> pick_device()
     ) -> None:
         weights = Path(weights)
-        actual = sha256_file(weights) if weights.exists() else None
         if expected_sha256 is not None:
-            # Bütünlük kontrolü isteniyorsa dosya var olmak ZORUNDA —
-            # "indirilecek" diye kontrolü atlamak sessiz bir güvenlik deliği olur.
-            if actual is None:
-                raise IntegrityError(f"ağırlık dosyası bulunamadı: {weights}")
-            if actual != expected_sha256.removeprefix("sha256:"):
-                raise IntegrityError(
-                    f"ağırlık hash uyuşmazlığı: beklenen {expected_sha256}, bulunan {actual}"
-                )
+            verify_weights(weights, expected_sha256)
+        actual = sha256_file(weights) if weights.exists() else None
+        # Tembel import: torch/ultralytics yalnız gerçek çıkarımda gerekir
+        # (pip install "avak[inference]"); güvence katmanı onlarsız çalışır.
+        from ultralytics import YOLO
+
         self._model = YOLO(str(weights))
         self._min_conf = min_confidence
-        self._device = device
+        self._device = device if device is not None else pick_device()
         stem = weights.stem
         self.model_id = f"{stem}@sha256:{actual or 'unverified'}"
 
@@ -107,8 +137,7 @@ class DetectionPipeline:
         boxes = result.boxes
         if boxes is not None:           # tespit yoksa ultralytics None dönebilir
             for i in range(len(boxes)):
-                coco_id = int(boxes.cls[i].item())
-                auair_name = COCO_TO_AUAIR.get(coco_id)
+                auair_name = to_auair_class(result.names[int(boxes.cls[i].item())])
                 if auair_name is None:  # eşlenemeyen sınıf -> ele (INV-01)
                     continue
                 x1, y1, x2, y2 = (float(v) for v in boxes.xyxy[i].tolist())

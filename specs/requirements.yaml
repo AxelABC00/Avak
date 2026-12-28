@@ -1,0 +1,138 @@
+# Requirements and their acceptance criteria.
+# Schema: src/avak/schemas.py::RequirementsSpec (unknown field = error).
+#
+# Evidence files never say "passed". They hold numbers; the criteria are here, and
+# `avak assurance-case` compares the two. `inputs` lists what the evidence must have
+# been measured with: if one of those hashes no longer matches, the evidence is STALE.
+#
+# `implementation` and `tests` name existing files only (a test checks this); an empty
+# list means that part is not written yet.
+#
+# The criteria were written down before the demo recording was made. `rationale` says
+# where each number comes from; "own choice" means it is not taken from a standard.
+
+requirements_version: "1.0"
+
+requirements:
+  - id: REQ-DATA-01
+    text: "The evaluation data cover the declared ODD"
+    rationale: >-
+      Own choice: each ODD range (altitude, ground speed, brightness) is cut into 10 equal
+      bins, and a bin counts as covered with at least 30 frames. "Cover" means all bins.
+    evidence: odd_coverage
+    inputs: [odd, recording]
+    criteria:
+      - {metric: altitude_bins_covered, op: ">=", value: 1.0}
+      - {metric: ground_speed_bins_covered, op: ">=", value: 1.0}
+      - {metric: brightness_bins_covered, op: ">=", value: 1.0}
+    min_samples: {frames: 500}
+    implementation: [src/avak/evaluation.py]
+    tests: [tests/test_evaluation.py]
+
+  - id: REQ-FUNC-01
+    text: "Inside the ODD the detector finds most labelled objects, and most detections are right"
+    rationale: >-
+      Own choice: "most" is read literally as at least half (IoU 0.5, class must match,
+      confidence 0.25). This is a floor for a demonstration, not a safety target.
+    evidence: detector_performance
+    inputs: [odd, mlmd, model, recording, ground_truth]
+    criteria:
+      - {metric: recall, op: ">=", value: 0.5}
+      - {metric: precision, op: ">=", value: 0.5}
+    min_samples: {labelled_objects: 1000}
+    implementation: [src/avak/inference/pipeline.py]
+    tests: [tests/test_evaluation.py]
+
+  - id: REQ-PERF-01
+    text: "Median detector latency on the recording machine is at most 50 ms"
+    rationale: "50 ms is max_inference_latency_ms in specs/MLMD.yaml. Not flight hardware."
+    evidence: detector_latency
+    inputs: [mlmd, model, recording]
+    criteria:
+      - {metric: median_latency_ms, op: "<=", value: 50}
+    min_samples: {frames: 500}
+    implementation: [src/avak/inference/pipeline.py]
+    tests: [tests/test_evaluation.py]
+
+  - id: REQ-ROBUST-01
+    text: "A brightness change of up to 20 % inside the ODD costs at most 10 % of mAP50"
+    rationale: "AVAK_proje_spec_v5.md section 6.3 (own choice)."
+    evidence: robustness
+    inputs: [odd, mlmd, model]
+    criteria:
+      - {metric: max_relative_map50_drop, op: "<=", value: 0.10}
+    min_samples: {frames: 500}
+    implementation: []
+    tests: []
+
+  - id: REQ-ASSUR-01
+    text: "The ODD monitor applies the ODD rules exactly"
+    rationale: "Any disagreement with an independently written checker is a bug."
+    evidence: monitor_rules
+    inputs: [odd, recording]
+    criteria:
+      - {metric: disagreements, op: "<=", value: 0}
+    min_samples: {recorded_frames: 500, generated_cases: 5000}
+    implementation: [src/avak/assurance/odd_monitor.py, src/avak/assurance/reference_checker.py]
+    tests: [tests/test_assur_02_monitor_accuracy.py]
+
+  - id: REQ-ASSUR-02
+    text: "Class altitude alarms agree with the hand-labelled objects"
+    rationale: >-
+      Own choice: 0.9. The monitor sees classes only through the detector, so a missed
+      object is a missed alarm. Truth is the same altitude rule applied to the labels.
+    evidence: monitor_vs_labels
+    inputs: [odd, mlmd, model, recording, ground_truth]
+    criteria:
+      - {metric: alarm_recall, op: ">=", value: 0.9}
+      - {metric: alarm_precision, op: ">=", value: 0.9}
+    min_samples: {true_alarm_situations: 30}
+    implementation: [src/avak/assurance/odd_monitor.py]
+    tests: [tests/test_evaluation.py]
+
+  - id: REQ-ASSUR-04
+    text: "HOLD starts at the first frame more than 0.5 s after leaving the ODD, never earlier"
+    rationale: "0.5 s is max_consecutive_seconds_outside_odd in specs/ODD.yaml."
+    evidence: hold_transition
+    inputs: [odd, recording]
+    criteria:
+      - {metric: wrong_states, op: "<=", value: 0}
+    min_samples: {recorded_frames: 500, injected_excursions: 50}
+    implementation: [src/avak/decision/state_machine.py, src/avak/assurance/reference_checker.py]
+    tests: [tests/test_evaluation.py]
+
+  - id: REQ-FUNC-02
+    text: "Only the declared model file is accepted and used"
+    rationale: "Exact match of the SHA-256 in specs/MLMD.yaml."
+    evidence: model_integrity
+    inputs: [mlmd, model, recording]
+    criteria:
+      - {metric: tampered_files_accepted, op: "<=", value: 0}
+      - {metric: intact_files_refused, op: "<=", value: 0}
+      - {metric: records_from_other_model, op: "<=", value: 0}
+    min_samples: {tampered_files: 3, intact_files: 1, records: 500}
+    implementation: [src/avak/inference/pipeline.py]
+    tests: [tests/test_func_02_integrity.py]
+
+  - id: REQ-CI-01
+    text: "A new model version does not make any assurance metric worse"
+    rationale: "AVAK_proje_spec_v5.md section 6.3."
+    evidence: regression
+    inputs: [odd, mlmd, model]
+    criteria:
+      - {metric: regressed_metrics, op: "<=", value: 0}
+    min_samples: {compared_metrics: 1}
+    implementation: []
+    tests: []
+
+  - id: REQ-ASSUR-03
+    text: "Broken evidence changes exactly the affected nodes of this argument"
+    rationale: "Any wrong reaction would mean the picture can mislead."
+    evidence: fault_injection
+    inputs: [requirements, case]
+    criteria:
+      - {metric: wrong_reactions, op: "<=", value: 0}
+      - {metric: nodes_never_broken, op: "<=", value: 0}
+    min_samples: {injections: 50}
+    implementation: [src/avak/assurance/assurance_case.py, src/avak/assurance/fault_injection.py]
+    tests: [tests/test_assur_03_fault_injection.py]

@@ -13,6 +13,8 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import IO, Any
 
+from typing_extensions import Self
+
 from avak.assurance.odd_monitor import ImageStats, OddViolation
 from avak.data.auair_loader import Telemetry
 from avak.inference.pipeline import InferenceResult
@@ -20,7 +22,7 @@ from avak.inference.pipeline import InferenceResult
 
 class DecisionLogger:
     def __init__(self, path: str | Path) -> None:
-        self._fh: IO[str] = open(path, "w", encoding="utf-8")
+        self._fh: IO[str] = open(path, "w", encoding="utf-8")  # noqa: SIM115 — close() kapatır
 
     def log_step(
         self,
@@ -44,7 +46,11 @@ class DecisionLogger:
                 "brightness_mean": round(image_stats.brightness_mean, 1),
                 "contrast_std": round(image_stats.contrast_std, 1),
             },
-            "detections": [asdict(d) for d in result.detections],
+            "detections": [
+                {k: round(v, 4 if k == "confidence" else 1) if isinstance(v, float) else v
+                 for k, v in asdict(d).items()}
+                for d in result.detections
+            ],
             "kept_detections": kept_detections_n,
             "discarded_by_invariant": discarded,
             "odd_state": "VIOLATED" if violations else "OK",
@@ -59,7 +65,7 @@ class DecisionLogger:
     def close(self) -> None:
         self._fh.close()
 
-    def __enter__(self) -> "DecisionLogger":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc: object) -> None:

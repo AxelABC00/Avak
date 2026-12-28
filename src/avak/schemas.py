@@ -1,4 +1,4 @@
-"""Spec dosyalarının (ODD.yaml, MLMD.yaml) pydantic şemaları.
+"""Spec dosyalarının (specs/*.yaml) pydantic şemaları.
 
 Güvence ilkesi: spec dosyası da kod kadar doğrulanmış olmalıdır. Bu şemalar,
 YAML yüklenirken üç hata sınıfını sistem başlamadan yakalar:
@@ -15,10 +15,10 @@ Modeller ``frozen=True``: yüklenen spec çalışma sırasında değiştirilemez
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, field_validator, model_validator
 
 from avak.data.auair_loader import AUAIR_CLASSES
 
@@ -37,7 +37,7 @@ class Bound(_Strict):
     range: tuple[float, float | None]
 
     @model_validator(mode="after")
-    def _check_order(self) -> "Bound":
+    def _check_order(self) -> Bound:
         lo, hi = self.range
         if hi is not None and hi <= lo:
             raise ValueError(f"ters/boş aralık: [{lo}, {hi}]")
@@ -125,6 +125,118 @@ class MlmdSpec(_Strict):
     input: InputSpec
     invariants: list[Invariant] = Field(min_length=1)
     performance_envelope: PerformanceEnvelope
+
+
+# --- Gereksinimler, veri listesi, argüman (★B) -------------------------------
+
+Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+class Criterion(_Strict):
+    """Tek bir kabul ölçütü: ``metric op value``."""
+
+    metric: str
+    op: Literal[">=", "<="]
+    value: FiniteFloat
+
+    def holds(self, measured: float) -> bool:
+        return measured >= self.value if self.op == ">=" else measured <= self.value
+
+    def __str__(self) -> str:
+        return f"{self.metric} {self.op} {self.value:g}"
+
+
+class Requirement(_Strict):
+    id: str = Field(pattern=r"^REQ-[A-Z]+-\d{2}$")
+    text: str
+    rationale: str                               # ölçütteki sayı nereden geliyor?
+    evidence: str = Field(pattern=r"^[a-z_]+$")  # kanıt dosyası: <evidence>.json
+    inputs: list[str] = Field(min_length=1)      # hash'i tutması gereken girdiler
+    criteria: list[Criterion] = Field(min_length=1)
+    min_samples: dict[str, int] = Field(min_length=1)
+    implementation: list[str]
+    tests: list[str]
+
+
+class RequirementsSpec(_Strict):
+    requirements_version: str
+    requirements: list[Requirement] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique(self) -> RequirementsSpec:
+        for name, values in (("id", [r.id for r in self.requirements]),
+                             ("evidence", [r.evidence for r in self.requirements])):
+            if len(set(values)) != len(values):
+                raise ValueError(f"tekrarlanan gereksinim alanı: {name}")
+        return self
+
+
+class Dataset(_Strict):
+    description: str
+    path: str | None = None       # depoda duruyorsa kök dizine göre yol
+    sha256: Sha256
+
+
+class DatasetsSpec(_Strict):
+    summary: str                  # argümanda Context düğümünde görünen tek satır
+    datasets: dict[str, Dataset]
+
+
+class CaseNode(_Strict):
+    id: str = Field(pattern=r"^[A-Za-z0-9-]+$")
+    type: Literal["Goal", "Strategy", "Solution", "Context"]
+    parent: str | None = None
+    text: str = ""
+    requirement: str | None = None                             # yalnız Solution
+    source: Literal["odd", "model", "datasets"] | None = None  # yalnız Context
+
+    @model_validator(mode="after")
+    def _fields_match_type(self) -> CaseNode:
+        if (self.requirement is not None) != (self.type == "Solution"):
+            raise ValueError(f"{self.id}: 'requirement' tam olarak Solution düğümünde olur")
+        if (self.source is not None) != (self.type == "Context"):
+            raise ValueError(f"{self.id}: 'source' tam olarak Context düğümünde olur")
+        if not self.text and self.type != "Context":
+            raise ValueError(f"{self.id}: metin boş")
+        return self
+
+
+class CaseSpec(_Strict):
+    """Argüman ağacı: tek kök (Goal), her düğüm köke bağlı."""
+
+    case_version: str
+    nodes: list[CaseNode] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _is_tree(self) -> CaseSpec:
+        by_id = {n.id: n for n in self.nodes}
+        if len(by_id) != len(self.nodes):
+            raise ValueError("tekrarlanan düğüm id'si")
+        roots = [n for n in self.nodes if n.parent is None]
+        if len(roots) != 1 or roots[0].type != "Goal":
+            raise ValueError("tam olarak bir kök olmalı ve Goal olmalı")
+        for node in self.nodes:
+            if node.type == "Context" and node.parent != roots[0].id:
+                raise ValueError(f"{node.id}: Context yalnız kök hedefe bağlanır")
+            seen = {node.id}
+            while node.parent is not None:
+                if node.parent not in by_id:
+                    raise ValueError(f"{node.id}: bilinmeyen parent {node.parent}")
+                node = by_id[node.parent]
+                if node.type not in ("Goal", "Strategy"):
+                    raise ValueError(f"{node.id}: yalnız Goal/Strategy çocuk alabilir")
+                if node.id in seen:
+                    raise ValueError(f"döngü: {node.id}")
+                seen.add(node.id)
+        return self
+
+    @property
+    def root(self) -> CaseNode:
+        return next(n for n in self.nodes if n.parent is None)
+
+    def children(self, node_id: str) -> list[CaseNode]:
+        """Durumu olan çocuklar (Context bilgi verir, kanıt taşımaz)."""
+        return [n for n in self.nodes if n.parent == node_id and n.type != "Context"]
 
 
 # --- Yükleyiciler -----------------------------------------------------------

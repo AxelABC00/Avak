@@ -1,0 +1,32 @@
+# The argument (GSN), without any status: `avak assurance-case` computes the status.
+# Schema: src/avak/schemas.py::CaseSpec. Every node except the top goal names its parent.
+# A Solution points to a requirement; a Context shows a line taken from the spec files.
+
+case_version: "1.0"
+
+nodes:
+  - {id: G1, type: Goal, text: "Detector and ODD monitor meet their stated requirements inside the declared ODD"}
+  - {id: C1, type: Context, parent: G1, source: odd}
+  - {id: C2, type: Context, parent: G1, source: model}
+  - {id: C3, type: Context, parent: G1, source: datasets}
+  - {id: S1, type: Strategy, parent: G1, text: "Argue separately over data, detector, monitor, change control and the argument itself"}
+
+  - {id: G2, type: Goal, parent: S1, text: "The test data represent the ODD"}
+  - {id: Sn-COV, type: Solution, parent: G2, requirement: REQ-DATA-01, text: "ODD coverage of the evaluation data"}
+
+  - {id: G3, type: Goal, parent: S1, text: "The detector performs adequately in the ODD"}
+  - {id: Sn-DET, type: Solution, parent: G3, requirement: REQ-FUNC-01, text: "Precision and recall against labels"}
+  - {id: Sn-PERF, type: Solution, parent: G3, requirement: REQ-PERF-01, text: "Recorded latency"}
+  - {id: Sn-ROB, type: Solution, parent: G3, requirement: REQ-ROBUST-01, text: "Image quality robustness"}
+
+  - {id: G4, type: Goal, parent: S1, text: "Leaving the ODD is noticed and leads to HOLD"}
+  - {id: Sn-ODD, type: Solution, parent: G4, requirement: REQ-ASSUR-01, text: "Monitor against a second checker"}
+  - {id: Sn-ODD-ACC, type: Solution, parent: G4, requirement: REQ-ASSUR-02, text: "Class alarms against labels"}
+  - {id: Sn-HOLD, type: Solution, parent: G4, requirement: REQ-ASSUR-04, text: "Timing of the HOLD transition"}
+
+  - {id: G5, type: Goal, parent: S1, text: "Model identity and model changes are controlled"}
+  - {id: Sn-HASH, type: Solution, parent: G5, requirement: REQ-FUNC-02, text: "Model file integrity"}
+  - {id: Sn-REG, type: Solution, parent: G5, requirement: REQ-CI-01, text: "Comparison with the previous model"}
+
+  - {id: G6, type: Goal, parent: S1, text: "This argument reacts to broken evidence"}
+  - {id: Sn-CASE, type: Solution, parent: G6, requirement: REQ-ASSUR-03, text: "Fault injection into the evidence"}
