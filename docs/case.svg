@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 990 731" width="990" height="731" role="img" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">
+<title>Assurance case: G1 is UNSUPPORTED</title>
+<desc>G1 UNSUPPORTED; S1 UNSUPPORTED; G2 UNSUPPORTED; Sn-COV UNSUPPORTED; G3 UNSUPPORTED; Sn-DET UNSUPPORTED; Sn-PERF UNSUPPORTED; Sn-ROB UNDEVELOPED; G4 UNSUPPORTED; Sn-ODD SUPPORTED; Sn-ODD-ACC UNSUPPORTED; Sn-HOLD SUPPORTED; G5 UNDEVELOPED; Sn-HASH SUPPORTED; Sn-REG UNDEVELOPED; G6 SUPPORTED; Sn-CASE SUPPORTED</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6e7781"/></marker><marker id="context" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L7,4 L0,8 Z" fill="#ffffff" stroke="#6e7781"/></marker></defs>
+<rect width="990" height="731" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+<path d="M1,6 L5,10 L11,2" transform="translate(16,18)" fill="none" stroke="#1a7f37" stroke-width="2" stroke-linejoin="round"/>
+<text x="34" y="28" fill="#1a7f37" font-weight="600">SUPPORTED</text>
+<text x="34" y="43" fill="#57606a">criteria met</text>
+<path d="M2,2 L10,10 M10,2 L2,10" transform="translate(255.5,18)" fill="none" stroke="#b42318" stroke-width="2" stroke-linejoin="round"/>
+<text x="273.5" y="28" fill="#b42318" font-weight="600">UNSUPPORTED</text>
+<text x="273.5" y="43" fill="#57606a">a criterion failed</text>
+<path d="M6,1 V6 L10,9" transform="translate(495,18)" fill="none" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/>
+<text x="513" y="28" fill="#8a5a00" font-weight="600">STALE</text>
+<text x="513" y="43" fill="#57606a">inputs changed since</text>
+<path d="M6,0 L12,6 L6,12 L0,6 Z" transform="translate(734.5,18)" fill="none" stroke="#57606a" stroke-width="2" stroke-linejoin="round"/>
+<text x="752.5" y="28" fill="#57606a" font-weight="600">UNDEVELOPED</text>
+<text x="752.5" y="43" fill="#57606a">no evidence yet</text>
+<rect x="16" y="64" width="226" height="44" rx="12" fill="#ffffff" stroke="#6e7781"/>
+<text x="26" y="82" fill="#1f2328">C1  ODD 1.1: altitude 5-30 m,</text><text x="26" y="97" fill="#1f2328">ground speed 0-15 m/s</text>
+<polyline points="335,84 289,84 289,86 243,86" fill="none" stroke="#6e7781" marker-end="url(#context)"/>
+<rect x="748" y="64" width="226" height="44" rx="12" fill="#ffffff" stroke="#6e7781"/>
+<text x="758" y="82" fill="#1f2328">C2  Model yolo11n.pt, sha256</text><text x="758" y="97" fill="#1f2328">0ebbc80d…4ee1</text>
+<polyline points="655,84 701,84 701,86 747,86" fill="none" stroke="#6e7781" marker-end="url(#context)"/>
+<rect x="16" y="116" width="226" height="59" rx="12" fill="#ffffff" stroke="#6e7781"/>
+<text x="26" y="134" fill="#1f2328">C3  Evaluation data: 1,000 AU-</text><text x="26" y="149" fill="#1f2328">AIR frames from 8 flights,</text><text x="26" y="164" fill="#1f2328">recorded detections</text>
+<polyline points="335,84 289,84 289,145.5 243,145.5" fill="none" stroke="#6e7781" marker-end="url(#context)"/>
+<polygon points="335,64 655,64 655,138 335,138" fill="#fdecea" stroke="#b42318" stroke-width="1.5"/>
+<text x="345" y="82" fill="#1f2328" font-weight="600">G1</text>
+<text x="345" y="97" fill="#1f2328">Detector and ODD monitor meet their stated</text><text x="345" y="112" fill="#1f2328">requirements inside the declared ODD</text>
+<path d="M2,2 L10,10 M10,2 L2,10" transform="translate(345,118)" fill="none" stroke="#b42318" stroke-width="2" stroke-linejoin="round"/>
+<text x="362" y="128" fill="#b42318" font-weight="600">UNSUPPORTED</text>
+<polygon points="329,199 675,199 661,273 315,273" fill="#fdecea" stroke="#b42318" stroke-width="1.5"/>
+<text x="339" y="217" fill="#1f2328" font-weight="600">S1</text>
+<text x="339" y="232" fill="#1f2328">Argue separately over data, detector, monitor,</text><text x="339" y="247" fill="#1f2328">change control and the argument itself</text>
+<path d="M2,2 L10,10 M10,2 L2,10" transform="translate(339,253)" fill="none" stroke="#b42318" stroke-width="2" stroke-linejoin="round"/>
+<text x="356" y="263" fill="#b42318" font-weight="600">UNSUPPORTED</text>
+<polygon points="16,309 198,309 198,383 16,383" fill="#fdecea" stroke="#b42318" stroke-width="1.5"/>
+<text x="26" y="327" fill="#1f2328" font-weight="600">G2</text>
+<text x="26" y="342" fill="#1f2328">The test data represent</text><text x="26" y="357" fill="#1f2328">the ODD</text>
+<path d="M2,2 L10,10 M10,2 L2,10" transform="translate(26,363)" fill="none" stroke="#b42318" stroke-width="2" stroke-linejoin="round"/>
+<text x="43" y="373" fill="#b42318" font-weight="600">UNSUPPORTED</text>
+<polyline points="24,383 24,410 35,410" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<circle cx="49" cy="410" r="13" fill="#fdecea" stroke="#b42318" stroke-width="1.5"/>
+<path d="M2,2 L10,10 M10,2 L2,10" transform="translate(43,404)" fill="none" stroke="#b42318" stroke-width="2" stroke-linejoin="round"/>
+<text x="69" y="408" fill="#1f2328" font-weight="600">Sn-COV</text>
+<text x="69" y="423" fill="#b42318" font-weight="600">UNSUPPORTED</text>
+<text x="69" y="438" fill="#1f2328">ODD coverage of the</text><text x="69" y="453" fill="#1f2328">evaluation data</text>
+<text x="69" y="468" fill="#57606a">altitude bins</text><text x="69" y="483" fill="#57606a">covered = 0.7, need</text><text x="69" y="498" fill="#57606a">&gt;= 1</text><text x="69" y="513" fill="#57606a">ground speed bins</text><text x="69" y="528" fill="#57606a">covered = 0.2, need</text><text x="69" y="543" fill="#57606a">&gt;= 1</text><text x="69" y="558" fill="#57606a">brightness bins</text><text x="69" y="573" fill="#57606a">covered = 0.5, need</text><text x="69" y="588" fill="#57606a">&gt;= 1</text>
+<polyline points="495,273 495,289 107,289 107,308" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<polygon points="210,309 392,309 392,383 210,383" fill="#fdecea" stroke="#b42318" stroke-width="1.5"/>
+<text x="220" y="327" fill="#1f2328" font-weight="600">G3</text>
+<text x="220" y="342" fill="#1f2328">The detector performs</text><text x="220" y="357" fill="#1f2328">adequately in the ODD</text>
+<path d="M2,2 L10,10 M10,2 L2,10" transform="translate(220,363)" fill="none" stroke="#b42318" stroke-width="2" stroke-linejoin="round"/>
+<text x="237" y="373" fill="#b42318" font-weight="600">UNSUPPORTED</text>
+<polyline points="218,383 218,410 229,410" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<circle cx="243" cy="410" r="13" fill="#fdecea" stroke="#b42318" stroke-width="1.5"/>
+<path d="M2,2 L10,10 M10,2 L2,10" transform="translate(237,404)" fill="none" stroke="#b42318" stroke-width="2" stroke-linejoin="round"/>
+<text x="263" y="408" fill="#1f2328" font-weight="600">Sn-DET</text>
+<text x="263" y="423" fill="#b42318" font-weight="600">UNSUPPORTED</text>
+<text x="263" y="438" fill="#1f2328">Precision and recall</text><text x="263" y="453" fill="#1f2328">against labels</text>
+<text x="263" y="468" fill="#57606a">recall = 0.2478,</text><text x="263" y="483" fill="#57606a">need &gt;= 0.5</text><text x="263" y="498" fill="#57606a">precision = 0.2173,</text><text x="263" y="513" fill="#57606a">need &gt;= 0.5</text>
+<polyline points="218,383 218,546 229,546" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<circle cx="243" cy="546" r="13" fill="#fdecea" stroke="#b42318" stroke-width="1.5"/>
+<path d="M2,2 L10,10 M10,2 L2,10" transform="translate(237,540)" fill="none" stroke="#b42318" stroke-width="2" stroke-linejoin="round"/>
+<text x="263" y="544" fill="#1f2328" font-weight="600">Sn-PERF</text>
+<text x="263" y="559" fill="#b42318" font-weight="600">UNSUPPORTED</text>
+<text x="263" y="574" fill="#1f2328">Recorded latency</text>
+<text x="263" y="589" fill="#57606a">median latency ms =</text><text x="263" y="604" fill="#57606a">56.3, need &lt;= 50</text>
+<polyline points="218,383 218,637 229,637" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<circle cx="243" cy="637" r="13" fill="#f3f4f6" stroke="#57606a" stroke-width="1.5"/>
+<path d="M6,0 L12,6 L6,12 L0,6 Z" transform="translate(237,631)" fill="none" stroke="#57606a" stroke-width="2" stroke-linejoin="round"/>
+<text x="263" y="635" fill="#1f2328" font-weight="600">Sn-ROB</text>
+<text x="263" y="650" fill="#57606a" font-weight="600">UNDEVELOPED</text>
+<text x="263" y="665" fill="#1f2328">Image quality</text><text x="263" y="680" fill="#1f2328">robustness</text>
+<text x="263" y="695" fill="#57606a">no robustness.json</text>
+<polyline points="495,273 495,289 301,289 301,308" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<polygon points="404,309 586,309 586,383 404,383" fill="#fdecea" stroke="#b42318" stroke-width="1.5"/>
+<text x="414" y="327" fill="#1f2328" font-weight="600">G4</text>
+<text x="414" y="342" fill="#1f2328">Leaving the ODD is</text><text x="414" y="357" fill="#1f2328">noticed and leads to HOLD</text>
+<path d="M2,2 L10,10 M10,2 L2,10" transform="translate(414,363)" fill="none" stroke="#b42318" stroke-width="2" stroke-linejoin="round"/>
+<text x="431" y="373" fill="#b42318" font-weight="600">UNSUPPORTED</text>
+<polyline points="412,383 412,410 423,410" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<circle cx="437" cy="410" r="13" fill="#eaf6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<path d="M1,6 L5,10 L11,2" transform="translate(431,404)" fill="none" stroke="#1a7f37" stroke-width="2" stroke-linejoin="round"/>
+<text x="457" y="408" fill="#1f2328" font-weight="600">Sn-ODD</text>
+<text x="457" y="423" fill="#1a7f37" font-weight="600">SUPPORTED</text>
+<text x="457" y="438" fill="#1f2328">Monitor against a</text><text x="457" y="453" fill="#1f2328">second checker</text>
+<text x="457" y="468" fill="#57606a">disagreements = 0</text>
+<polyline points="412,383 412,501 423,501" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<circle cx="437" cy="501" r="13" fill="#fdecea" stroke="#b42318" stroke-width="1.5"/>
+<path d="M2,2 L10,10 M10,2 L2,10" transform="translate(431,495)" fill="none" stroke="#b42318" stroke-width="2" stroke-linejoin="round"/>
+<text x="457" y="499" fill="#1f2328" font-weight="600">Sn-ODD-ACC</text>
+<text x="457" y="514" fill="#b42318" font-weight="600">UNSUPPORTED</text>
+<text x="457" y="529" fill="#1f2328">Class alarms against</text><text x="457" y="544" fill="#1f2328">labels</text>
+<text x="457" y="559" fill="#57606a">alarm recall =</text><text x="457" y="574" fill="#57606a">0.528, need &gt;= 0.9</text><text x="457" y="589" fill="#57606a">alarm precision =</text><text x="457" y="604" fill="#57606a">0.8173, need &gt;= 0.9</text>
+<polyline points="412,383 412,637 423,637" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<circle cx="437" cy="637" r="13" fill="#eaf6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<path d="M1,6 L5,10 L11,2" transform="translate(431,631)" fill="none" stroke="#1a7f37" stroke-width="2" stroke-linejoin="round"/>
+<text x="457" y="635" fill="#1f2328" font-weight="600">Sn-HOLD</text>
+<text x="457" y="650" fill="#1a7f37" font-weight="600">SUPPORTED</text>
+<text x="457" y="665" fill="#1f2328">Timing of the HOLD</text><text x="457" y="680" fill="#1f2328">transition</text>
+<text x="457" y="695" fill="#57606a">wrong states = 0</text>
+<polyline points="495,273 495,289 495,289 495,308" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<polygon points="598,309 780,309 780,383 598,383" fill="#f3f4f6" stroke="#57606a" stroke-width="1.5"/>
+<text x="608" y="327" fill="#1f2328" font-weight="600">G5</text>
+<text x="608" y="342" fill="#1f2328">Model identity and model</text><text x="608" y="357" fill="#1f2328">changes are controlled</text>
+<path d="M6,0 L12,6 L6,12 L0,6 Z" transform="translate(608,363)" fill="none" stroke="#57606a" stroke-width="2" stroke-linejoin="round"/>
+<text x="625" y="373" fill="#57606a" font-weight="600">UNDEVELOPED</text>
+<polyline points="606,383 606,410 617,410" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<circle cx="631" cy="410" r="13" fill="#eaf6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<path d="M1,6 L5,10 L11,2" transform="translate(625,404)" fill="none" stroke="#1a7f37" stroke-width="2" stroke-linejoin="round"/>
+<text x="651" y="408" fill="#1f2328" font-weight="600">Sn-HASH</text>
+<text x="651" y="423" fill="#1a7f37" font-weight="600">SUPPORTED</text>
+<text x="651" y="438" fill="#1f2328">Model file integrity</text>
+<text x="651" y="453" fill="#57606a">tampered files</text><text x="651" y="468" fill="#57606a">accepted = 0</text><text x="651" y="483" fill="#57606a">intact files refused</text><text x="651" y="498" fill="#57606a">= 0</text><text x="651" y="513" fill="#57606a">records from other</text><text x="651" y="528" fill="#57606a">model = 0</text>
+<polyline points="606,383 606,561 617,561" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<circle cx="631" cy="561" r="13" fill="#f3f4f6" stroke="#57606a" stroke-width="1.5"/>
+<path d="M6,0 L12,6 L6,12 L0,6 Z" transform="translate(625,555)" fill="none" stroke="#57606a" stroke-width="2" stroke-linejoin="round"/>
+<text x="651" y="559" fill="#1f2328" font-weight="600">Sn-REG</text>
+<text x="651" y="574" fill="#57606a" font-weight="600">UNDEVELOPED</text>
+<text x="651" y="589" fill="#1f2328">Comparison with the</text><text x="651" y="604" fill="#1f2328">previous model</text>
+<text x="651" y="619" fill="#57606a">no regression.json</text>
+<polyline points="495,273 495,289 689,289 689,308" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<polygon points="792,309 974,309 974,383 792,383" fill="#eaf6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="802" y="327" fill="#1f2328" font-weight="600">G6</text>
+<text x="802" y="342" fill="#1f2328">This argument reacts to</text><text x="802" y="357" fill="#1f2328">broken evidence</text>
+<path d="M1,6 L5,10 L11,2" transform="translate(802,363)" fill="none" stroke="#1a7f37" stroke-width="2" stroke-linejoin="round"/>
+<text x="819" y="373" fill="#1a7f37" font-weight="600">SUPPORTED</text>
+<polyline points="800,383 800,410 811,410" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<circle cx="825" cy="410" r="13" fill="#eaf6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<path d="M1,6 L5,10 L11,2" transform="translate(819,404)" fill="none" stroke="#1a7f37" stroke-width="2" stroke-linejoin="round"/>
+<text x="845" y="408" fill="#1f2328" font-weight="600">Sn-CASE</text>
+<text x="845" y="423" fill="#1a7f37" font-weight="600">SUPPORTED</text>
+<text x="845" y="438" fill="#1f2328">Fault injection into</text><text x="845" y="453" fill="#1f2328">the evidence</text>
+<text x="845" y="468" fill="#57606a">wrong reactions = 0</text><text x="845" y="483" fill="#57606a">nodes never broken =</text><text x="845" y="498" fill="#57606a">0</text>
+<polyline points="495,273 495,289 883,289 883,308" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+<polyline points="495,138 495,187 495,187 495,198" fill="none" stroke="#6e7781" marker-end="url(#arrow)"/>
+</svg>

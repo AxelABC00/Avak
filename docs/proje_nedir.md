@@ -62,11 +62,11 @@ telemetrisi) veriyoruz. Her kare için sırayla:
 
 | Terim | Sade anlamı | AVAK'taki örneği |
 |-------|-------------|------------------|
-| **ODD** (Operational Design Domain) | Sistemin "güvenli çalışırım" dediği koşullar zarfı | İrtifa 5–60 m, gündüz, açık hava |
+| **ODD** (Operational Design Domain) | Sistemin "güvenli çalışırım" dediği koşullar zarfı | İrtifa 5–30 m, yer hızı 0–15 m/s |
 | **Telemetri** | Drone'un anlık uçuş verisi | İrtifa, hız, GPS, IMU |
 | **MLMD** | Modelin künyesi + uyması gereken kurallar (invariant) | "güven < 0.25 olan tespiti at" |
-| **W-shape** | EASA'nın yapay zekâ güvence yaşam döngüsü süreci | Projenin uyduğu çerçeve |
-| **Assurance case / GSN** | "Sistem güvenli, çünkü işte kanıtlar" diyen yapılandırılmış argüman ağacı | `assurance_case.svg` |
+| **W-shape** | EASA'nın yapay zekâ güvence yaşam döngüsü süreci | Projenin esinlendiği çerçeve (uyum iddiası yok) |
+| **Assurance case / GSN** | "Sistem güvenli, çünkü işte kanıtlar" diyen yapılandırılmış argüman ağacı | `docs/case.svg` |
 | **Fault injection** | Bir şeyi kasıtlı bozup testin gerçekten yakaladığını doğrulamak | Kuralı kır → doğru düğüm kırmızıya dönüyor mu? |
 
 ---
@@ -92,8 +92,8 @@ kanıtlar: kuralları kasıtlı kırıp denetçinin gerçekten yakaladığını 
 
 - **Sertifikalı güvenli bir dron değil.** Güvenliğin *kanıtının nasıl üretileceğini* gösteren
   bir **metodoloji/referans uygulamadır.**
-- **Yeni bir yapay zekâ algoritması değil.** Model (YOLO11) hazır. Katkı, kimsenin düzgün
-  yapmadığı **güvence entegrasyonu** ve onu otomatikleştirmek.
+- **Yeni bir yapay zekâ algoritması değil.** Model (YOLO11) hazır. Katkı, bilinen
+  parçaları birleştiren **güvence entegrasyonu** ve onu otomatikleştirmek.
 - **Canlı uçuş değil.** Kayıtlı veri (replay) üzerinde çalışır; canlı simülasyon ileriki,
   opsiyonel bir adım.
 - Detaylı sınırlar (lisans dahil): [`limitations.md`](limitations.md).
@@ -105,8 +105,8 @@ kanıtlar: kuralları kasıtlı kırıp denetçinin gerçekten yakaladığını 
 | | |
 |---|---|
 | **Model** | Ultralytics YOLO11 (hazır, dependency) |
-| **Veri** | AU-AIR — 32.823 kare, telemetrili, gerçek drone (CC-BY) |
-| **Dil/araçlar** | Python 3.11, pydantic (şema), graphviz (argüman grafiği), pytest |
+| **Veri** | AU-AIR — 32.823 kare, telemetrili, gerçek drone (lisansı çelişkili: `demo/NOTICE.md`) |
+| **Dil/araçlar** | Python 3.11, pydantic (şema), pytest |
 | **Donanım** | GPU üzerinde çalışır (geliştirme: RTX 5070, CUDA 12.8) |
 | **Lisans** | Kendi kodu Apache-2.0 |
 
@@ -114,9 +114,8 @@ kanıtlar: kuralları kasıtlı kırıp denetçinin gerçekten yakaladığını 
 
 ## Şu anki durum
 
-- ✅ Ortam hazır (GPU + model çıkarımı doğrulandı, ~6 ms)
-- ✅ Gerçek AU-AIR verisi yerelde, formatı incelendi, telemetri teyit edildi
-- ⏳ Sıradaki: AU-AIR veri okuyucusu (loader) — projenin ilk öz kodu
+Monitör, argüman üreteci ve hata enjeksiyonu çalışıyor (`avak demo`). Robustness ölçümü ve
+sürüm karşılaştırması (★C) yazılmadı; argümanda UNDEVELOPED görünürler.
 
 ---
 
@@ -126,5 +125,5 @@ kanıtlar: kuralları kasıtlı kırıp denetçinin gerçekten yakaladığını 
   kanıtını bugün elle üreten ekiplere somut, çalıştırılabilir bir başlangıç noktası.
 - **Sertifikasyon / V&V–T&E mühendisleri:** "test kanıtından otomatik üretilen ve
   fault-injection ile doğrulanan assurance case" pratiğinin uçtan uca örneği.
-- **Araştırmacılar:** açık kaynakta eşi bulunmayan bir referans uygulama; runtime assurance
+- **Araştırmacılar:** çalışan küçük bir örnek; runtime assurance
   ve dynamic safety case çalışmaları için tekrarlanabilir deney zemini.

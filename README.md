@@ -1,240 +1,192 @@
-# AVAK — Aerial Vision Assurance Kit
+# AVAK - Aerial Vision Assurance Kit
 
-> **EASA W-shape uyumlu, açık kaynak bir havadan görü güvence (assurance) referans uygulaması.**
-> Bir drone nesne-tespit yapay zekâsının güvenlik argümanını, çalışan test kanıtından
-> **otomatik üretir** ve doğruluğunu **fault-injection** ile kanıtlar.
+<!-- web demo link -->
 
-![durum](https://img.shields.io/badge/durum-erken_geliştirme-orange)
-![lisans](https://img.shields.io/badge/lisans-Apache--2.0-blue)
-![python](https://img.shields.io/badge/python-3.11-blue)
+[Türkçe](README.tr.md)
 
+AVAK computes an assurance case for a drone object detector. An assurance case is a tree that
+says "we claim this, because of that evidence". Usually people draw it by hand, and it keeps
+saying "fine" after the model or the data has changed. Here, every status in the tree is
+calculated from evidence files each time, and the acceptance criteria live in a separate file.
 
----
+The kit contains a runtime monitor that checks the detector against its declared operating
+conditions (ODD: altitude, speed, light, plus an altitude band and a minimum confidence per
+class), a HOLD state machine, the measurements, and the generator that draws the argument.
 
-## İçindekiler
-- [Tez](#tez)
-- [Neden önemli? (problem ve boşluk)](#neden-önemli-problem-ve-boşluk)
-- [Özgün katkı](#özgün-katkı)
-- [Ne yapar? (somut akış)](#ne-yapar-somut-akış)
-- [Mimari](#mimari)
-- [Kapsam — bilinçli olarak dar](#kapsam--bilinçli-olarak-dar)
-- [Hedefler (kabul ölçütleri)](#hedefler-kabul-ölçütleri)
-- [Teknoloji ve veri](#teknoloji-ve-veri)
-- [Proje durumu](#proje-durumu)
-- [Yol haritası](#yol-haritası)
-- [Dürüstlük ve sınırlar](#dürüstlük-ve-sınırlar)
-- [Kurulum](#kurulum)
-- [Lisans ve atıf](#lisans-ve-atıf)
+![Assurance case computed from the demo recording](docs/case.svg)
 
----
+The top goal is **not supported**. That is the real result of the demo, not a mistake.
 
-## Tez
+## Try it (2 minutes, no GPU, no torch)
 
-> **Bir havadan ML sisteminin güvenlik argümanı, elle değil, çalışan sistemin test kanıtından
-> otomatik doğar ve onunla senkron kalır — bir gereksinim kırılınca argüman kendiliğinden
-> "desteklenmiyor" hâline gelir.**
-
-AVAK yapay zekânın *kendisini* yazmaz (Ultralytics YOLO11 hazır). AVAK, o yapay zekânın
-**güvenli kullanıldığını gösteren kanıt zincirini** otomatikleştiren güvence katmanını yazar.
-
-**Net amaç:** Otonom hedef/nesne tespiti yapan hava sistemleri için, güvenlik argümanını test
-kanıtından otomatik üreten ve sağlamlığını fault-injection ile kanıtlayan açık kaynak
-**Run-Time Assurance (RTA)** referansı — sivil çerçevede (EASA W-shape; Issue 2 uyumlu,
-Proposed Issue 3 farkında) geliştirildi, askeri airworthiness dünyasına (MIL-HDBK-516C,
-STANAG 4671) taşınabilir. Ayrıntı: [`docs/defense_alignment.md`](docs/defense_alignment.md).
-
----
-
-## Neden önemli? (problem ve boşluk)
-
-Havacılık ve savunmada bir yapay zekâ sistemini sahaya süremezsin; önce **"bu güvenli" diyen
-yapılandırılmış bir kanıt dosyası** sunman gerekir: hangi koşullarda çalışır, sınırları ne,
-bir şey ters giderse ne yapar, bunu nasıl test ettin. Avrupa havacılık otoritesi EASA'nın bunun
-için tanımladığı yaşam döngüsüne **W-shape** denir.
-
-**Boşluk:** Bu süreç bugün büyük ölçüde **elle, dağınık, Excel'le** yürütülüyor. Akademik
-literatür *nasıl yapılması gerektiğini* tartışıyor; YOLO + drone repoları bol. Ama ikisini
-birleştiren, **çalışan, açık kaynak, kanıtı otomatik üreten bir referans uygulama yok.**
-
-**AVAK bu boşluğu doldurur.** Önemi de buradan gelir: bu, "bir model daha eğittim" değil,
-**bir yapay zekânın güvenliğinin nasıl denetlenebilir ve kanıtlanabilir kılınacağını çalışır
-halde gösteren** bir referanstır. Savunma/İHA üreticilerinin, otonomi startuplarının ve
-sertifikasyon ekiplerinin hepsinin bu kanıtı üretme zorunluluğu var.
-
----
-
-## Özgün katkı
-
-Projenin değeri yeni bir algoritma değil — **kimsenin açık kaynakta düzgün birleştirmediği
-güvence entegrasyonu** ve onu otomatikleştirmek. Üç derin çekirdek:
-
-| | Katkı | Neden özgün |
-|---|-------|-------------|
-| **★A** | **Sınıf-bazlı ODD izleme** | Tek sistem-sınırı yerine her nesne sınıfı için ayrı operasyonel sınır; `lighting` gibi parametreler metadata varsayımı değil **görüntüden ölçülür**; ve monitörün doğruluğu **gerçek ground-truth'a karşı ölçülür** (yakaladığı ihlal gerçekten ihlal mi?). |
-| **★B** | **Otomatik assurance case (GSN)** | Güvenlik argümanı test kanıtından kendiliğinden doğar; test kırılınca ilgili dal kırmızıya döner. **Headline katkı.** Açık kaynakta CI'dan beslenen çalışan örnek yok. |
-| **★C** | **Compliance regression diff** | Modelin yeni sürümü güvence metriklerinde *gerilemiş* mi? Sıradan ML CI yalnız accuracy bakar; AVAK uyum regresyonunu yakalar — **gerçek bir sürüm geçişiyle gösterilir** (yolov8n → yolo11n), uydurma loglarla değil. |
-
-**Asıl ayırt edici: doğruluğu kanıtlamak.** Çoğu proje "aracım çalışıyor" der. AVAK
-**"aracım doğru"** der ve bunu **fault-injection** ile kanıtlar — kuralları kasıtlı kırıp
-denetçinin gerçekten yakaladığını gösterir. Yani *"monitör yazdım"* değil,
-**"monitörün doğru çalıştığını kanıtladım."** Mühendislik olgunluğu burada.
-
-**Dürüst novelty sınırı:** GSN, ODD ve regression diff ayrı ayrı yeni değil. Katkı, bunları
-EASA W-shape'e eşlenmiş, çalışan, açık kaynak ve kanıtı-otomatik tek bir referansta
-birleştirmek ve sağlamlığını fault-injection ile göstermektir. Bu bir **sistem/mühendislik
-katkısıdır** ve böyle sunulur.
-
----
-
-## Ne yapar? (somut akış)
-
-Gerçek AU-AIR drone verisini (kare + telemetri: irtifa, hız, GPS, IMU) replay eder. Her kare için:
-
-1. **Model bütünlüğü:** ağırlık dosyasının parmak izi beklenenle aynı mı? Değilse sistem başlamaz.
-2. **Tespit:** YOLO11 nesneleri tanır (GPU'da ~6 ms).
-3. **ODD kontrolü (★A):** o anki telemetri güvenli zarfın içinde mi? Sistem + sınıf bazında.
-4. **İhlalde:** en yakın geçerli değer not edilir, durum **HOLD**'a alınır.
-5. **Kayıt:** kare kare `decision_log.jsonl`.
-6. **Assurance case (★B):** tüm kanıttan otomatik renkli güvenlik argümanı (SVG) üretilir.
-
-Ek araçlar: ODD-sınırlı görüntü-kalitesi robustness ölçümü, sürümler arası compliance diff (★C).
-
----
-
-## Mimari
-
-```
- AU-AIR replay ──▶ YOLO11 (dependency) ──┐
- (kare+telemetri)                         ▼
-                          ┌─────────── Assurance Layer (öz kod) ───────────┐
-                          │  ODD Monitor (★A) │ Invariant Checker          │
-                          │        │                    │                   │
-                          │        ▼                    ▼                   │
-                          │  Decision Logger (JSONL) ─▶ State Machine        │
-                          │                                NORMAL / HOLD     │
-                          └───────────────────┬───────────────────────────┘
-                                              ▼
-   ImgQuality Probe   Regression Diff (★C)   Assurance Case Gen (★B)
-          └──────────────────┴────────────────────┘
-                              ▼
-              docs/assurance_case.svg   ◀── tüm kanıtın bağlandığı omurga
-                              ▲
-              FAULT INJECTION ─┘  (gereksinimi kır → doğru düğüm kırmızı mı?)
-```
-
----
-
-## Kapsam — bilinçli olarak dar
-
-Kapsam yönetimi projenin temel ilkesidir: az sayıda bileşen, derinlemesine ve **doğrulanmış**
-biçimde geliştirilir. Her bileşenin kabul ölçütü "çalışması" değil, doğruluğunun kanıtlanmasıdır.
-
-**Çekirdek (yapılır):** AU-AIR loader · inference wrapper · sınıf-bazlı ODD monitor ·
-invariant checker · decision logger · state machine (NORMAL/HOLD) · ODD-sınırlı görüntü-kalitesi
-probe · regression diff · otomatik assurance case · fault-injection doğrulaması.
-
-**Kapsam dışı / opsiyonel (çekirdek bitmeden yapılmaz):** STL temporal mantık · closed-loop
-simülasyon (AirSim) · conformal prediction · EVADE/kaçınma · PGD adversarial · web dashboard ·
-sentetik veri. Bunlar bilinçli olarak ertelendi; gerekçeler [`AVAK_proje_spec_v5.md`](AVAK_proje_spec_v5.md)
-Bölüm 13'te.
-
-> Kapsam disiplini bir tasarım kararıdır: dar tutulan çekirdek, her bileşenin fault-injection
-> ile doğrulanmasına imkân verir.
-
----
-
-## Hedefler (kabul ölçütleri)
-
-Proje aşağıdaki ölçülebilir hedefler karşılandığında ilk sürümünü (v1.0) yayınlar:
-
-1. **ODD monitörü doğrulanmış:** AU-AIR ground-truth'una karşı precision/recall raporu üretilir;
-   `lighting` parametresi görüntüden ölçülür, eşikleri veri dağılımından türetilir.
-2. **Assurance case sağlam:** `avak assurance-case` GSN grafiğini üretir; fault-injection
-   testinde kasıtlı kırılan gereksinim, ilgili hedef düğümünü `UNSUPPORTED` durumuna düşürür.
-3. **Regresyon yakalanır:** `avak regression`, iki gerçek model sürümü (yolov8n → yolo11n)
-   arasındaki uyum farkını raporlar; enjekte edilen bilinen gerileme tespit edilir (exit ≠ 0).
-4. **Performans zarfı:** uçtan uca karar süresi medyan 50 ms altında kalır.
-5. **Sürekli entegrasyon:** tüm testler CI'da yeşildir; assurance case SVG'si CI artefaktı
-   olarak yayınlanır.
-
----
-
-## Teknoloji ve veri
-
-| | |
-|---|---|
-| **Model** | Ultralytics YOLO11n (hazır, dependency; yolov8n yalnız ★C regression baseline'ı) |
-| **Veri** | AU-AIR — 32.823 etiketli kare, **telemetrili** (irtifa 2.8–30.6 m, hız 0–4.5 m/s), 8 sınıf, CC-BY |
-| **Diller/araçlar** | Python 3.11 · pydantic · OpenCV · graphviz · pytest · ruff · mypy |
-| **Donanım** | GPU (geliştirme: RTX 5070, CUDA 12.8, torch cu128) |
-| **Lisans** | Kendi kodu Apache-2.0 |
-
-> **Veri notu:** AU-AIR'ın resmi linki çöküktü; çalışan bir ayna (Google Drive + gdown) ile
-> kurtarıldı ve formatı doğrulandı. Ham veri "kirli" (irtifa mm, anahtar tipo'ları); loader
-> bunu tek noktada temizler. Ayrıntı: [`docs/proje_nedir.md`](docs/proje_nedir.md).
-
----
-
-## Proje durumu
-
-**Erken geliştirme — temel ve veri hattı kuruldu, güvence çekirdeği henüz başlıyor.**
-
-| Aşama | Durum |
-|-------|-------|
-| Repo, lisans, yönetişim (CLAUDE.md, agent'lar) | ✅ Tamam |
-| Ortam: torch cu128 + RTX 5070 + YOLO inference (6 ms) | ✅ Doğrulandı |
-| AU-AIR verisi: yerelde, format + telemetri doğrulandı (32.823/32.823 hizalı) | ✅ Tamam |
-| **AU-AIR loader** (anti-corruption layer, lint+tip temiz, test edildi) | ✅ **Tamam** |
-| Inference wrapper (YOLO + invariant) | ⏳ Sıradaki |
-| ODD monitor (★A) · assurance case (★B) · regression (★C) · fault injection | ⬜ Planlı |
-
----
-
-## Yol haritası
-
-1. **İskelet & veri** — paket, AU-AIR loader, inference wrapper *(devam ediyor)*
-2. **Specs & ODD** — pydantic şemalar, sınıf-bazlı ODD, MLMD invariant'ları
-3. **ODD monitor + doğrulama (★A)** — runtime izleme, ground-truth'a karşı precision/recall
-4. **Assurance case + fault injection (★B)** — GSN üreteç, "argüman yalan söylemiyor" kanıtı
-5. **Robustness + regression (★C) + doküman + demo**
-
-Ayrıntılı haftalık plan: [`AVAK_proje_spec_v5.md`](AVAK_proje_spec_v5.md) Bölüm 9.
-
----
-
-## Dürüstlük ve sınırlar
-
-- **Sertifikalı güvenli bir dron değil** — güvenliğin *kanıtının nasıl üretileceğini* gösteren
-  bir metodoloji/referans uygulamadır.
-- **Yeni bir AI algoritması değil** — katkı güvence entegrasyonu ve otomasyonudur.
-- **Replay'dir, canlı uçuş değil** — canlı simülasyon opsiyonel/ileriki adımdır.
-- **Lisans:** kendi kodu Apache-2.0; bağımlılık Ultralytics YOLO **AGPL-3.0** — ticari
-  kullanımda copyleft tetiklenir.
-- **Askeri standart iddiası yok:** savunma çerçeveleriyle hiza **kavramsaldır**
-  ([`docs/defense_alignment.md`](docs/defense_alignment.md)); hiçbir STANAG/MIL sertifikasyonu
-  iddia edilmez.
-
-Tüm sınırlar: [`docs/limitations.md`](docs/limitations.md).
-
----
-
-## Kurulum
-
-> Henüz erken geliştirme; uçtan uca CLI tamamlanınca güncellenecek.
+Python 3.10 or newer:
 
 ```bash
 git clone https://github.com/AxelABC00/Avak.git
 cd Avak
-python -m venv .venv && . .venv/Scripts/activate   # Windows
-pip install -e ".[dev]"
-# AU-AIR verisi (gdown ile): bkz. docs/proje_nedir.md
+python3 -m venv .venv && . .venv/bin/activate
+pip install .
+avak demo
 ```
 
----
+```text
+G1         UNSUPPORTED Detector and ODD monitor meet their stated requirements inside the declared ODD
+S1         UNSUPPORTED Argue separately over data, detector, monitor, change control and the argument itself
+G2         UNSUPPORTED The test data represent the ODD
+Sn-COV     UNSUPPORTED ODD coverage of the evaluation data  (altitude_bins_covered = 0.7, need >= 1; ground_speed_bins_covered = 0.2, need >= 1; brightness_bins_covered = 0.5, need >= 1)
+G3         UNSUPPORTED The detector performs adequately in the ODD
+Sn-DET     UNSUPPORTED Precision and recall against labels  (recall = 0.2478, need >= 0.5; precision = 0.2173, need >= 0.5)
+Sn-PERF    UNSUPPORTED Recorded latency  (median_latency_ms = 56.3, need <= 50)
+Sn-ROB     UNDEVELOPED Image quality robustness  (no robustness.json)
+G4         UNSUPPORTED Leaving the ODD is noticed and leads to HOLD
+Sn-ODD     SUPPORTED   Monitor against a second checker  (disagreements = 0)
+Sn-ODD-ACC UNSUPPORTED Class alarms against labels  (alarm_recall = 0.528, need >= 0.9; alarm_precision = 0.8173, need >= 0.9)
+Sn-HOLD    SUPPORTED   Timing of the HOLD transition  (wrong_states = 0)
+G5         UNDEVELOPED Model identity and model changes are controlled
+Sn-HASH    SUPPORTED   Model file integrity  (tampered_files_accepted = 0; intact_files_refused = 0; records_from_other_model = 0)
+Sn-REG     UNDEVELOPED Comparison with the previous model  (no regression.json)
+G6         SUPPORTED   This argument reacts to broken evidence
+Sn-CASE    SUPPORTED   Fault injection into the evidence  (wrong_reactions = 0; nodes_never_broken = 0)
 
-## Lisans ve atıf
+G1 is UNSUPPORTED -> demo_out/case.svg
+HOLD: 33 of 47 recorded segments reach it; 3 would without the min_confidence rules
+Fault injection: 85 of 85 broken inputs changed exactly the expected nodes
+```
 
-- **Lisans:** Apache-2.0 ([`LICENSE`](LICENSE))
-- **Atıf:** [`CITATION.cff`](CITATION.cff)
+The demo replays 1,000 recorded frames from 8 real flights (AU-AIR dataset, no images
+included), measures them again and writes everything to `demo_out/`.
 
-Geri bildirim, hata bildirimi ve katkı önerileri GitHub issue'ları üzerinden kabul edilir.
+## What the result means
+
+| Status | Meaning |
+|---|---|
+| SUPPORTED | the evidence exists, fits today's configuration and meets every criterion |
+| UNSUPPORTED | a criterion fails, there are too few samples, or the file is damaged |
+| STALE | measured with another model, data file, configuration or tool version |
+| UNDEVELOPED | there is no evidence yet |
+
+A parent is never better than its worst child. In the demo:
+
+- **The detector is too weak.** The stock `yolo11n` finds 25 % of the labelled objects, and 22 %
+  of its detections are right. The requirement is 50 % for both.
+- **The data do not cover the declared conditions.** The fastest frame is at 3.7 m/s; the ODD
+  says 0-15 m/s.
+- **The monitor follows its rules exactly**, but it only knows what the detector sees. It raises
+  53 % of the class altitude alarms that the hand labels call for.
+- **HOLD is triggered far too often**: 33 of 47 segments, mostly by the confidence rule.
+- **Robustness and comparison with an older model are not written yet.**
+
+The criteria were written before the recording was made and were not changed afterwards.
+
+## How it works
+
+```text
+recording + labels ──> avak evaluate ──> evidence/*.json ──> avak assurance-case ──> SVG, JSON
+                       (numbers only)                        (compares with specs/)
+```
+
+An evidence file holds numbers, sample counts and the SHA-256 of its inputs. It cannot say
+"passed"; a file with an extra field like that is rejected. `specs/requirements.yaml` holds the
+criteria and `specs/assurance_case.yaml` holds the tree.
+
+Does the tree react correctly? `avak demo` also breaks the evidence on purpose: failed metrics,
+too few samples, missing files, wrong hashes, changed configuration. All 85 injections changed
+exactly the expected nodes: [docs/fault_injection_matrix.md](docs/fault_injection_matrix.md).
+
+## Your own detector and data
+
+Your detector does not have to run inside AVAK. Write one JSON line per frame
+(`my_recording.jsonl`), with time in seconds and boxes in pixels:
+
+```json
+{"ts": 0.0, "frame": "a1.jpg", "telemetry": {"altitude_agl_m": 12.0, "ground_speed_m_s": 6.1}, "image_stats": {"brightness_mean": 118.0, "contrast_std": 41.0}, "detections": [{"x1": 100, "y1": 80, "x2": 180, "y2": 140, "confidence": 0.91, "cls_name": "Car"}], "latency_ms": 21.4, "model_id": "mydet@sha256:1111111111111111111111111111111111111111111111111111111111111111"}
+{"ts": 0.2, "frame": "a2.jpg", "telemetry": {"altitude_agl_m": 31.5, "ground_speed_m_s": 6.3}, "image_stats": {"brightness_mean": 119.0, "contrast_std": 40.0}, "detections": [], "latency_ms": 20.9, "model_id": "mydet@sha256:1111111111111111111111111111111111111111111111111111111111111111"}
+```
+
+Labels are optional (`my_labels.jsonl`). Without them the two label-based nodes stay UNDEVELOPED:
+
+```json
+{"frame": "a1.jpg", "boxes": [[98, 82, 181, 139, "Car"]]}
+{"frame": "a2.jpg", "boxes": []}
+```
+
+Copy the specs, then measure and draw:
+
+```bash
+cp -r specs my_specs
+avak evaluate --specs my_specs --recording my_recording.jsonl --ground-truth my_labels.jsonl --evidence my_evidence
+avak assurance-case --specs my_specs --evidence my_evidence --out my_case.svg
+```
+
+At first most nodes are STALE, because the specs still name the demo model and data:
+
+```text
+Sn-DET     STALE       Precision and recall against labels  (measured with another model than the specs name; measured with another recording than the specs name; measured with another ground_truth than the specs name)
+Sn-HOLD    STALE       Timing of the HOLD transition  (measured with another recording than the specs name)
+Sn-HASH    STALE       Model file integrity  (measured with another model than the specs name; measured with another recording than the specs name)
+G1 is UNSUPPORTED -> my_case.svg
+```
+
+Describe your own system in `my_specs/`:
+
+- `MLMD.yaml`: name and SHA-256 of your model file.
+- `datasets.yaml`: SHA-256 of your two files (`shasum -a 256 my_recording.jsonl my_labels.jsonl`).
+- `ODD.yaml`: your operating conditions. Class rules can only use the eight AU-AIR names (Human,
+  Car, Truck, Van, Motorbike, Bicycle, Bus, Trailer). Other names in a recording are measured,
+  but only the system limits apply to them.
+- `requirements.yaml`: your criteria. Set them before you look at the result.
+
+After changing only the hashes and running the last two commands again, the two example frames
+above give real verdicts, here "too few samples":
+
+```text
+Sn-DET     UNSUPPORTED Precision and recall against labels  (labelled_objects: 1, need 1000)
+Sn-HOLD    UNSUPPORTED Timing of the HOLD transition  (recorded_frames: 2, need 500; injected_excursions: 1, need 50)
+Sn-HASH    UNSUPPORTED Model file integrity  (records: 2, need 500)
+G1 is UNSUPPORTED -> my_case.svg
+```
+
+`avak assurance-case` exits with 0 if the top goal is supported, 1 if not, and 2 if the case
+could not be built, so it can be a CI step. `avak run` runs YOLO and the monitor directly on
+AU-AIR; it needs the dataset and `pip install ".[inference]"`. The tests do not cover it with
+the real model.
+
+## Do not use it
+
+- as proof that a drone is safe, or as a certification document;
+- as a flight controller: HOLD is a word in a log, nothing is steered, and it never ran on a drone;
+- if you only want to draw a tree by hand (use gsn2x) or need a complete safety-case editor.
+
+All known limits: [docs/limitations.md](docs/limitations.md).
+
+## Related tools
+
+- [gsn2x](https://github.com/jonasthewolf/gsn2x) draws GSN trees from YAML and covers much more
+  of the notation. Choose it for the diagram itself.
+- [Eclipse Trustable Software Framework](https://pages.eclipse.dev/eclipse/tsf/tsf/) and its tool
+  `trudag` keep a graph of statements in a repository, run validators on evidence and pass
+  numeric scores up the graph. It is more general and not specific to vision.
+- [AssureGraph](https://github.com/OmAcharya-avtr/assuregraph) checks a GSN tree in YAML for
+  missing and changed evidence files by hash.
+- [AdvoCATE](https://www.faa.gov/sites/faa.gov/files/redac-sas-201503-Advocate.pdf) from NASA
+  Ames is an Eclipse-based toolset for building and transforming safety cases.
+- [Resolute](https://github.com/loonwerks/Resolute) builds assurance cases from claims attached
+  to AADL architecture models.
+
+AVAK is narrower: one kind of system, with the measurements included.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest -q
+ruff check .
+mypy src tests scripts
+```
+
+Code comments and some documents are in Turkish.
+
+## Licence
+
+Code: Apache-2.0. The files in `demo/` come from AU-AIR and have their own, unclear terms:
+[demo/NOTICE.md](demo/NOTICE.md). Ultralytics YOLO (optional) is AGPL-3.0.

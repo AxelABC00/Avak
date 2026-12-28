@@ -19,7 +19,7 @@ Standardı: **ASTM F3269-21** ("simplex" mimarisi).
 | Sınıf-bazlı ODD monitor (★A) | **Safety monitor** (ASTM F3269-21) |
 | State machine `HOLD` | **Safe-bounding / recovery function**; manuel reset = **human-on-the-loop** |
 | Ground-truth doğrulama + fault injection | **V&V / T&E kanıtı** — "auditable & traceable" |
-| Compliance regression diff (★C) | Sürekli güncellenen yeteneklerde **regresyon V&V** |
+| Compliance regression diff (★C) — planlandı, henüz yazılmadı | Sürekli güncellenen yeteneklerde **regresyon V&V** |
 | Otomatik GSN assurance case (★B) | Sertifikasyon otoritesinin beklediği **assurance/safety case** |
 
 ---
@@ -33,7 +33,7 @@ Standardı: **ASTM F3269-21** ("simplex" mimarisi).
   `HOLD` + manuel reset, "appropriate levels of human judgment" diliyle uyumludur.
 - **DoD DT&E of AI-Enabled Systems Guidebook (Şub 2025)** ve **DT&E of Autonomous Systems
   Guidebook (Eki 2025):** sürekli güncellenen sistemlerde kritik özelliklerin izleme ile
-  bozulmadığının doğrulanmasını ister — ★C'nin (regression diff) birebir savunma karşılığı.
+  bozulmadığının doğrulanmasını ister — ★C'nin (regression diff; planlandı, henüz yazılmadı) savunma karşılığı.
 - **DARPA Assured Autonomy:** "tasarımda sağlanıp operasyonda sürekli izlenen güvence"
   (continual assurance); runtime monitor programın anahtar teknolojisi. AVAK bu tanımın
   küçük ölçekli, açık kaynak bir uygulamasıdır.
