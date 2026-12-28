@@ -104,7 +104,8 @@ class Shell:
         poly = [Vector(p[:2]) for p in poly]
         if area(poly) < 0:
             poly.reverse()
-        L, tag = self.lay, 0
+        L = self.lay
+        self.bm.normal_update()            # faces made by earlier cuts and insets have stale normals
         for f in self.bm.faces:
             f[L] = int(f.normal.dot(d) * sg > lim and (where is None or where(f.calc_center_median())))
         for a, b in zip(poly, poly[1:] + poly[:1]):
@@ -168,12 +169,16 @@ class Shell:
 
     def into(self, mb, deform=None, backing=0.03):
         bm = self.bm
-        bmesh.ops.dissolve_limit(bm, angle_limit=radians(.4), verts=bm.verts[:], edges=bm.edges[:], delimit={'MATERIAL'})
-        bm.normal_update()
         for z in self.zcut:                # bands that let the flat faces follow deform()
             self._bisect([f for f in bm.faces if abs(f.normal.x) > .3], Vector((0, 0, z)), Vector((0, 0, 1)))
-        for x in self.xcut:
-            self._bisect([f for f in bm.faces if abs(f.normal.x) < .3 and abs(f.normal.y) > .15], Vector((x, 0, 0)), Vector((1, 0, 0)))
+        bm.normal_update()                 # drop the slivers left by the cuts, keep the bands and the bow columns
+        for e in bm.edges:
+            a, b = e.verts[0].co, e.verts[1].co
+            sd = any(abs(f.normal.x) > .3 for f in e.link_faces)
+            fr = any(abs(f.normal.x) < .3 and abs(f.normal.y) > .15 for f in e.link_faces)
+            e.seam = (sd and any(abs(a.z - z) < 1e-4 and abs(b.z - z) < 1e-4 for z in self.zcut)) or \
+                     (fr and any(abs(abs(a.x) - x) < 1e-4 and abs(abs(b.x) - x) < 1e-4 for x in self.xcut if x > 0))
+        bmesh.ops.dissolve_limit(bm, angle_limit=radians(.4), verts=bm.verts[:], edges=bm.edges[:], delimit={'MATERIAL', 'SEAM'})
         if deform:
             for v in bm.verts:
                 v.co = deform(v.co.copy())
@@ -209,17 +214,16 @@ def wheel(name, R, width, rim, style='steer', seg=20):
     x0 = -h
     if style == 'dual':                    # inner tyre sits behind the outer one
         x0 = -h - width - 0.04
-        mb.lathe([(rim, x0), (R - s, x0), (R, x0 + s), (R, x0 + width - s), (R - s * 1.3, x0 + width), (rim, x0 + width)],
+        mb.lathe([(R - s, x0), (R, x0 + s), (R, x0 + width - s), (R - s * 1.3, x0 + width)],
                  seg, 'tyre', M)
-    mb.lathe([(rim, -h), (R - s * 1.2, -h), (R, -h + s), (R, h - s), (R - s * 1.2, h - .004), (rim + .02, h), (rim, h - .012)],
-             seg, 'tyre', M)
+    mb.lathe([(R - s * 1.2, -h), (R, -h + s), (R, h - s), (R - s * 1.2, h - .004), (rim, h)], seg, 'tyre', M)
     d = {'dual': -.13, 'steer': .0, 'van': -.02}[style]
-    lip = [(rim, h - .012), (rim - .022, h - .008), (rim - .035, h - .05)]
+    lip = [(rim, h), (rim - .025, h - .006), (rim - .035, h - .05)]
     mb.lathe(lip, seg, 'rim', M)
     mb.lathe([(rim - .035, h - .05), (rim * .74, h - .075 + min(d, 0))], seg, 'trim', M)     # dark vent ring
     mb.lathe([(rim * .74, h - .07 + min(d, 0)), (rim * .56, h - .035 + d), (rim * .40, h - .035 + d),
-              (rim * .36, h + .005 + d), (rim * .25, h + .02 + d), (0, h + .022 + d)], seg // 2 * 2, 'rim', M)
-    mb.lathe([(0, x0 + .01), (rim, x0 + .01)], seg // 2, 'trim', M)
+              (rim * .34, h + .015 + d), (0, h + .022 + d)], seg, 'rim', M)
+    mb.lathe([(0, x0 + .004), (R - s, x0 + .004)], seg // 2, 'trim', M)
     ob = mb.build(name, sharp=35)
     return ob.data, ob
 
@@ -264,7 +268,7 @@ def mirror_arm(mb, x, y, z, h=0.5, w=0.2, arm=.16, d=.11):
     """Commercial mirror: housing in trim, glass faces back."""
     mk = mb.mark()
     c = x + arm + w / 2
-    mb.box((c, y, z), (w, d, h), 'trim', bevel=.035, seg=2)
+    mb.box((c, y, z), (w, d, h), 'trim', bevel=.035)
     mb.box((c, y - d / 2 - .002, z), (w - .05, .008, h - .07), 'glass')
     for q in (z + h * .33, z - h * .33):
         mb.box((x + arm / 2 - .02, y + .01, q), (arm + .1, .035, .035), 'trim')
@@ -365,12 +369,12 @@ def build_truck():
     for s in (-1, 1):
         x = s * (hw - t / 2 + e)
         for z in (z0 + t * .7, z1 - t / 2 + e):
-            mb.box((x, yc, z), (t, ly + 2 * e, t * (1.4 if z < 2 else 1)), 'rim', bevel=.022, seg=2)
+            mb.box((x, yc, z), (t, ly + 2 * e, t * (1.4 if z < 2 else 1)), 'rim', bevel=.022)
         for y in (y0 + t / 2 - e, y1 - t / 2 + e):
-            mb.box((x, y, zc), (t - .004, t - .004, z1 - z0), 'rim', bevel=.02, seg=2)
+            mb.box((x, y, zc), (t - .004, t - .004, z1 - z0), 'rim', bevel=.02)
     for y in (y0 + t / 2 - e, y1 - t / 2 + e):
         for z in (z0 + t / 2, z1 - t / 2 + e):
-            mb.box((0, y, z), (2 * hw - .02, t - .006, t - .006), 'rim', bevel=.02, seg=2)
+            mb.box((0, y, z), (2 * hw - .02, t - .006, t - .006), 'rim', bevel=.02)
     cargo_doors(mb, y0 - .006, z0 + .1, z1 - .08, hw - .07)
     for k in range(1, 5):                                                       # roof and side panel joints
         y = y0 + ly * k / 5
@@ -448,11 +452,11 @@ def build_semi():
     D = Shell([(F - 1.00, 2.95, .02), (F - 1.10, 3.38, .1), (back + .45, 3.90, .3), (back - .02, 3.95, .05), (back - .02, 2.95, .02)], 1.12, r=.14, cols=(0, .5, .85, 1))
     D.into(mb, lambda p: Vector((p.x * (1 - .06 * max(0, p.z - 3.0)), p.y - .22 * (abs(p.x) / 1.12) ** 3 * sstep(back, F - 1.1, p.y), p.z)))
     mk = mb.mark()
-    mb.box((HW - .075, back - .12, 2.28), (.04, .36, 2.75), 'paint', bevel=.015, seg=2, M=Matrix.Rotation(-.034, 4, 'Y'))
+    mb.box((HW - .075, back - .12, 2.28), (.04, .36, 2.75), 'paint', bevel=.015, M=Matrix.Rotation(-.034, 4, 'Y'))
     mb.box((HW - .10, yf - 1.28, .62), (.16, .50, .50), 'trim', bevel=.03)                 # steps
     for z in (.50, .78):
         mb.box((HW - .06, yf - 1.28, z), (.14, .42, .035), 'rim')
-    mb.box((HW - .10, (yf - 1.6 + yd + .75) / 2, .68), (.10, yf - 1.6 - yd - .75, .62), 'paint', bevel=.05, seg=2)   # side skirt
+    mb.box((HW - .10, (yf - 1.6 + yd + .75) / 2, .68), (.10, yf - 1.6 - yd - .75, .62), 'paint', bevel=.05)   # side skirt
     mb.mirror(mk)
     visor(mb, 1.10, F - .42, 2.97, .22, HW)
     mirror_arm(mb, 1.18, F - .26, 2.35, h=.62, w=.2, arm=.02)
@@ -482,11 +486,11 @@ def build_semi():
     mb.grid([[(hw - .018 + a * sin(2 * pi * k / 4 + .7 * sin(k * 1.7)), y, z) for k, y in enumerate(ys)] for z, a in zip(zz, amp)], 'paint', ref=(0, yc, 2.5))
     for k in range(22):
         y = y0 + .45 + (ly - .9) * k / 21
-        mb.box((hw - .002, y, z0 + .13), (.012, .045, .34), 'trim')
-    mb.box((hw - .03, yc, z1 - .05), (.07, ly, .12), 'rim', bevel=.02, seg=2)
+        mb.add([(hw + .012, y + a, z) for a, z in ((-.022, z0 - .02), (.022, z0 - .02), (.022, z0 + .30), (-.022, z0 + .30))], [(0, 1, 2, 3)], 'trim', ref=(0, y, z0))
+    mb.box((hw - .03, yc, z1 - .05), (.07, ly, .12), 'rim', bevel=.02)
     mb.box((hw - .03, yc, z0 - .02), (.06, ly, .13), 'rim', bevel=.012)
     for y in (y0 + .05, y1 - .05):
-        mb.box((hw - .045, y, (z0 + z1) / 2), (.10, .12, z1 - z0 + .02), 'rim', bevel=.03, seg=2)
+        mb.box((hw - .045, y, (z0 + z1) / 2), (.10, .12, z1 - z0 + .02), 'rim', bevel=.03)
     mb.mirror(mk)
     # roof tarpaulin with bows
     m = 12
@@ -527,7 +531,7 @@ def build_semi():
     axle([('f', HW - .19, yf, R)], d, o)
     d, o = wheel('wheel_dual', R, .28, .30, 'dual')
     axle([('d', 1.09, yd, R)], d, o)
-    d, o = wheel('wheel_trailer', R, .37, .30, 'steer', seg=18)
+    d, o = wheel('wheel_trailer', R, .37, .30, 'steer', seg=16)
     axle([('t%d' % (i + 1), 1.05, y, R) for i, y in enumerate(ax)], d, o)
 
 
@@ -580,9 +584,9 @@ def build_van():
     for y in (yf, yr):
         arch_liner(mb, HW - .012, y, R + .02, R + .075, .34, .34, lip=.0, dfm=dfm)
     for x in (-.52, -.26, 0, .26, .52):                                       # pressed roof beads
-        mb.box((x, -1.15, 2.394), (.09, 2.3, .034), 'paint', bevel=.016)
+        mb.box((x, -1.15, 2.388), (.09, 2.3, .034), 'paint', bevel=.016)
     mk = mb.mark()
-    mb.box((HW + .11, F - 1.22, 1.42), (.20, .10, .30), 'trim', bevel=.03, seg=2)
+    mb.box((HW + .11, F - 1.22, 1.42), (.20, .10, .30), 'trim', bevel=.03)
     mb.box((HW + .11, F - 1.275, 1.42), (.15, .008, .24), 'glass')
     mb.box((HW - .01, F - 1.2, 1.32), (.12, .07, .06), 'trim')
     mb.box((HW + .005, .52, 1.12), (.02, .17, .035), 'trim', bevel=.008)
@@ -594,7 +598,7 @@ def build_van():
     for s in (-1, 1):
         mb.box((s * .40, F - .96, 1.325), (.60, .022, .02), 'trim', M=Matrix.Rotation(s * .05, 4, 'Z'))
     finish(mb)
-    d, o = wheel('wheel_van', R, .23, .225, 'van', seg=24)
+    d, o = wheel('wheel_van', R, .23, .225, 'van', seg=22)
     axle([('f', HW - .145, yf, R), ('r', HW - .145, yr, R)], d, o)
 
 
@@ -664,7 +668,7 @@ def build_bus():
     # mirrors on front arms
     mk = mb.mark()
     mb.tube([(1.10, F - .32, 2.72), (1.24, F + .0, 2.70), (1.34, F + .02, 2.52)], .03, 'trim', 6)
-    mb.box((1.34, F + .0, 2.30), (.20, .11, .42), 'trim', bevel=.035, seg=2)
+    mb.box((1.34, F + .0, 2.30), (.20, .11, .42), 'trim', bevel=.035)
     mb.box((1.34, F - .058, 2.30), (.15, .008, .34), 'glass')
     mb.mirror(mk)
     for s in (-1, 1):
@@ -672,9 +676,9 @@ def build_bus():
     mb.box((0, 0, .36), (2.2, 11.4, .06), 'trim')
     mb.box((0, -F - .004, .48), (.52, .012, .11), 'light_front')
     finish(mb)
-    d, o = wheel('wheel_steer', R, .29, .29, seg=24)
+    d, o = wheel('wheel_steer', R, .29, .29)
     axle([('f', HW - .18, yf, R)], d, o)
-    d, o = wheel('wheel_dual', R, .27, .29, 'dual', seg=24)
+    d, o = wheel('wheel_dual', R, .27, .29, 'dual')
     axle([('r', HW - .17, yr, R)], d, o)
 
 
